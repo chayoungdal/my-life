@@ -462,6 +462,11 @@ body.se-unfrozen .se-frozen::before, body.se-unfrozen .se-topbar::before, body.s
 .se-text { position: absolute; inset: 0; width: 100%; height: 100%; border: none; outline: none; background: transparent; resize: none; font-size: 17px; line-height: 34px; padding: 5px 16px; font-family: inherit; color: var(--text); overflow-y: auto; -webkit-user-modify: read-write; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .se-text:empty:before { content: attr(data-ph); color: var(--text-secondary); }
 .se-canvas { position: absolute; inset: 0; touch-action: none; }
+/* 글 칸에서 "/창세기 1:1" 처럼 쓰면 커서 아래에 뜨는 '입력' 배지 */
+.se-slash { position: absolute; z-index: 6; display: none; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 7px 14px; border-radius: 999px; border: none; background: var(--primary); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.3; box-shadow: 0 4px 14px rgba(0,0,0,0.22); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: inherit; }
+.se-slash.show { display: inline-flex; }
+.se-slash.off { background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+.se-slash .se-slash-go { background: rgba(255,255,255,0.25); border-radius: 999px; padding: 1px 8px; font-size: 13px; }
 .se-pagenav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
 @media (max-width: 767px) {
   /* 폰: 화면이 작아 전부 고정하면 쓸 자리가 없다. 저장 줄과 도구 줄만 고정하고 제목·본문 칸은 함께 스크롤된다 */
@@ -1905,6 +1910,7 @@ document.addEventListener('selectionchange', () => {
   const el = document.getElementById('se-text');
   const sel = window.getSelection();
   if (el && sel && sel.rangeCount && el.contains(sel.anchorNode)) seLastRange = sel.getRangeAt(0).cloneRange();
+  if (el) seSlashCheck();
 });
 // 글의 맨 끝이 줄바꿈으로 끝나는가 (아니면 새 내용이 마지막 줄에 이어 붙는다)
 function seEndsWithBreak(el) {
@@ -1937,6 +1943,11 @@ function insertIntoSermon(html) {
   const frag = range.createContextualFragment(html);
   const last = frag.lastChild;
   range.insertNode(frag);
+  if (last && last.nodeName === 'BR') {
+    let nx = last.nextSibling;
+    while (nx && nx.nodeType === Node.TEXT_NODE && !nx.textContent) nx = nx.nextSibling;
+    if (!nx) last.parentNode.appendChild(document.createElement('br'));
+  }
   if (last) {
     range.setStartAfter(last);
     range.collapse(true);
@@ -1949,6 +1960,75 @@ function insertIntoSermon(html) {
   seCapture(); seAutosave();
   toast('본문을 입력했습니다');
 }
+// --- 글 칸에서 "/창세기 1:1" 처럼 쓰면 '입력' 배지를 띄운다 ---
+// 배지를 누르거나(또는 Enter) 하면 "/창세기 1:1" 글자를 지우고 그 자리에 말씀을 넣는다.
+// "/" 앞은 줄의 처음이거나 띄어쓰기여야 한다 (1/2 같은 글에는 뜨지 않게).
+let seSlash = null; // { node, start, end, block }
+function seSlashHide() {
+  seSlash = null;
+  const b = document.getElementById('se-slash');
+  if (b) b.classList.remove('show', 'off');
+}
+function seSlashFind() {
+  const el = document.getElementById('se-text');
+  const sel = window.getSelection();
+  if (!el || !SE || SE.pen || !sel || !sel.rangeCount || !sel.isCollapsed) return null;
+  const node = sel.anchorNode, end = sel.anchorOffset;
+  if (!node || node.nodeType !== Node.TEXT_NODE || !el.contains(node)) return null;
+  const before = node.textContent.slice(0, end);
+  const m = before.match(/(^|[\s\u00a0])\/([^\/\n]{1,24})$/);
+  if (!m || !/\d$/.test(m[2])) return null;
+  const ref = m[2].replace(/\u00a0/g, ' ').trim();
+  if (!parseRef(ref)) return null;
+  return { node, start: end - m[2].length - 1, end, ref };
+}
+function seSlashCheck() {
+  const f = seSlashFind();
+  const b = document.getElementById('se-slash');
+  if (!f || !b) { seSlashHide(); return; }
+  const block = BIBLE_TEXT ? getVerseBlock(f.ref) : null;
+  seSlash = Object.assign(f, { block });
+  b.classList.add('show');
+  b.classList.toggle('off', !block);
+  if (!BIBLE_TEXT) b.innerHTML = '&#128214; 성경을 먼저 가져오세요';
+  else if (!block) b.textContent = '찾을 수 없는 구절입니다';
+  else b.innerHTML = '&#128214; ' + esc(block.label) + ' <span class="se-slash-go">입력</span>';
+  // 커서 바로 아래에 둔다. 화면 크기(zoom)에 따라 위치 값의 단위가 달라 페이지 폭으로 비율을 맞춘다.
+  const page = b.parentElement;
+  const r = document.createRange();
+  r.setStart(f.node, f.start); r.setEnd(f.node, f.end);
+  const rects = r.getClientRects();
+  const cr = rects.length ? rects[rects.length - 1] : r.getBoundingClientRect();
+  const pr = page.getBoundingClientRect();
+  const k = page.offsetWidth ? pr.width / page.offsetWidth : 1;
+  const top = (cr.bottom - pr.top) / k + 6;
+  const left = Math.max(8, Math.min((cr.left - pr.left) / k, page.offsetWidth - b.offsetWidth - 8));
+  b.style.top = top + 'px';
+  b.style.left = left + 'px';
+}
+window.seSlashGo = function() {
+  const f = seSlash;
+  const el = document.getElementById('se-text');
+  if (!f || !el) return;
+  if (!BIBLE_TEXT) { toast('먼저 "성경 가져오기"에서 성경을 올려주세요'); return; }
+  if (!f.block) { toast('해당 구절을 찾지 못했습니다'); return; }
+  if (!el.contains(f.node) || f.node.textContent.length < f.end) { seSlashCheck(); return; }
+  const r = document.createRange();
+  r.setStart(f.node, f.start); r.setEnd(f.node, f.end);
+  // 같은 줄에 앞 글이 있으면 말씀은 다음 줄부터 넣는다
+  const prev = f.node.previousSibling;
+  const lineHasText = f.node.textContent.slice(0, f.start).trim() !== ''
+    || (prev && !/^(BR|DIV|P)$/.test(prev.nodeName) && (prev.textContent || '').trim() !== '');
+  seLastRange = r;
+  seSlashHide();
+  insertIntoSermon((lineHasText ? '<br>' : '') + sermonVerseHTML(f.block));
+};
+function seSlashKey(e) {
+  if (e.key !== 'Enter' || e.isComposing || e.shiftKey || !seSlash || !seSlash.block) return;
+  e.preventDefault();
+  seSlashGo();
+}
+
 // 참조 입력칸(f-ref) 기준 삽입
 window.sermonInsertVerse = function() {
   const ref = ($('#f-ref') && $('#f-ref').value || '').trim();
@@ -5258,8 +5338,9 @@ function renderSermonEditor() {
     </div>
     <div class="se-page-wrap">
       <div class="se-page" style="height:${pageH}px">
-        <div class="se-text" id="se-text" contenteditable="true" data-ph="설교 내용을 입력하세요...">${richHTML(p.text || '')}</div>
+        <div class="se-text" id="se-text" contenteditable="true" data-ph="설교 내용을 입력하세요 · /창세기 1:1 로 말씀 넣기">${richHTML(p.text || '')}</div>
         <canvas class="se-canvas" id="se-canvas" data-h="${pageH}"></canvas>
+        <button type="button" class="se-slash" id="se-slash" onmousedown="event.preventDefault()" onclick="seSlashGo()"></button>
       </div>
     </div>
     <div class="se-pagenav">
@@ -5274,6 +5355,12 @@ function renderSermonEditor() {
   ['se-title', 'se-date', 'se-preacher', 'se-text', 'f-ref'].forEach(id => {
     const el = $('#' + id); if (el) el.addEventListener('input', seAutosave);
   });
+  const st = $('#se-text');
+  if (st) {
+    st.addEventListener('input', seSlashCheck);
+    st.addEventListener('keydown', seSlashKey);
+    st.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== st) seSlashHide(); }, 150));
+  }
 }
 
 function setupSermonCanvas() {
