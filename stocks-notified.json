@@ -4,10 +4,12 @@
 ".DJI|20261119|move",
 ".DJI|20261123|move",
 ".DJI|20261123|rsi|buy",
+".DJI|20261201|macd|buy",
 ".INX|20261119|move",
 ".INX|20261120|move",
 ".INX|20261123|move",
 ".INX|20261123|rsi|buy",
+".INX|20261201|macd|buy",
 ".IXIC|20261119|move",
 ".IXIC|20261120|move",
 ".IXIC|20261123|move",
@@ -115,6 +117,7 @@
 "373220|20261127|macd|buy",
 "AAPL.O|20261119|macd|sell",
 "AAPL.O|20261127|macd|buy",
+"AAPL.O|20261201|macd|sell",
 "KOSDAQ|20261119|macd|buy",
 "KOSDAQ|20261119|move",
 "KOSDAQ|20261120|move",
@@ -147,6 +150,7 @@
 "TSLA.O|20261123|move",
 "TSLA.O|20261127|macd|buy",
 "TSLA.O|20261127|move",
-"TSLA.O|20261130|ma|buy"
+"TSLA.O|20261130|ma|buy",
+"TSLA.O|20261201|brk|buy"
 ]
 }
