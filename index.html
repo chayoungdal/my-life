@@ -1963,24 +1963,70 @@ function insertIntoSermon(html) {
 // --- 글 칸에서 "/창세기 1:1" 처럼 쓰면 '입력' 배지를 띄운다 ---
 // 배지를 누르거나(또는 Enter) 하면 "/창세기 1:1" 글자를 지우고 그 자리에 말씀을 넣는다.
 // "/" 앞은 줄의 처음이거나 띄어쓰기여야 한다 (1/2 같은 글에는 뜨지 않게).
-let seSlash = null; // { node, start, end, block }
+let seSlash = null; // { sn, so, en, eo, text, ref, block }
 function seSlashHide() {
   seSlash = null;
   const b = document.getElementById('se-slash');
   if (b) b.classList.remove('show', 'off');
 }
+const SE_BLOCK = /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE)$/;
+// 커서 자리를 (글자 조각, 몇 번째 글자) 로 바꾼다. iOS 는 (줄 상자, 몇 번째 칸) 으로 줄 때가 있다.
+function seCaretText(el) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !sel.isCollapsed) return null;
+  let node = sel.anchorNode, off = sel.anchorOffset;
+  if (!node || !el.contains(node)) return null;
+  if (node.nodeType !== Node.TEXT_NODE) {
+    let n = node.childNodes[off - 1];
+    while (n && n.nodeType === Node.ELEMENT_NODE && n.nodeName !== 'BR' && n.lastChild) n = n.lastChild;
+    if (!n || n.nodeType !== Node.TEXT_NODE) return null;
+    node = n; off = n.textContent.length;
+  }
+  return { node, off };
+}
+function seBlockOf(n, el) {
+  while (n && n !== el) { if (n.nodeType === Node.ELEMENT_NODE && SE_BLOCK.test(n.nodeName)) return n; n = n.parentNode; }
+  return el;
+}
 function seSlashFind() {
   const el = document.getElementById('se-text');
-  const sel = window.getSelection();
-  if (!el || !SE || SE.pen || !sel || !sel.rangeCount || !sel.isCollapsed) return null;
-  const node = sel.anchorNode, end = sel.anchorOffset;
-  if (!node || node.nodeType !== Node.TEXT_NODE || !el.contains(node)) return null;
-  const before = node.textContent.slice(0, end);
-  const m = before.match(/(^|[\s\u00a0])\/([^\/\n]{1,24})$/);
-  if (!m || !/\d$/.test(m[2])) return null;
-  const ref = m[2].replace(/\u00a0/g, ' ').trim();
-  if (!parseRef(ref)) return null;
-  return { node, start: end - m[2].length - 1, end, ref };
+  if (!el || !SE || SE.pen) return null;
+  const c = seCaretText(el);
+  if (!c) return null;
+  // 같은 줄에서 커서 앞의 글자 조각을 모은다 (줄바꿈·다른 줄 상자를 만나면 멈춘다)
+  const block = seBlockOf(c.node, el);
+  const parts = [{ node: c.node, text: c.node.textContent.slice(0, c.off) }];
+  let len = parts[0].text.length;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  w.currentNode = c.node;
+  for (let n = w.previousNode(); n && len < 60; n = w.previousNode()) {
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      if (n.nodeName === 'BR' || n === block || (SE_BLOCK.test(n.nodeName) && !n.contains(c.node))) break;
+      continue;
+    }
+    if (seBlockOf(n, el) !== block) break;
+    parts.unshift({ node: n, text: n.textContent });
+    len += n.textContent.length;
+  }
+  const before = parts.map(x => x.text).join('');
+  const m = before.match(/(^|[\s ​])\/([^\/\n]{1,28})$/);
+  if (!m) return null;
+  const raw = m[2];
+  const ref = raw.replace(/[ ​]/g, ' ').replace(/절\s*$/, '').trim();
+  if (!/\d$/.test(ref) || !parseRef(ref)) return null;
+  // '/' 가 있는 조각과 자리를 찾는다
+  let idx = before.length - raw.length - 1, sn = null, so = 0;
+  for (const x of parts) {
+    if (idx < x.text.length) { sn = x.node; so = idx; break; }
+    idx -= x.text.length;
+  }
+  if (!sn) return null;
+  return { sn, so, en: c.node, eo: c.off, text: '/' + raw, ref };
+}
+function seSlashRange(f) {
+  const r = document.createRange();
+  r.setStart(f.sn, f.so); r.setEnd(f.en, f.eo);
+  return r;
 }
 function seSlashCheck() {
   const f = seSlashFind();
@@ -1993,32 +2039,49 @@ function seSlashCheck() {
   if (!BIBLE_TEXT) b.innerHTML = '&#128214; 성경을 먼저 가져오세요';
   else if (!block) b.textContent = '찾을 수 없는 구절입니다';
   else b.innerHTML = '&#128214; ' + esc(block.label) + ' <span class="se-slash-go">입력</span>';
-  // 커서 바로 아래에 둔다. 화면 크기(zoom)에 따라 위치 값의 단위가 달라 페이지 폭으로 비율을 맞춘다.
-  const page = b.parentElement;
-  const r = document.createRange();
-  r.setStart(f.node, f.start); r.setEnd(f.node, f.end);
-  const rects = r.getClientRects();
-  const cr = rects.length ? rects[rects.length - 1] : r.getBoundingClientRect();
-  const pr = page.getBoundingClientRect();
-  const k = page.offsetWidth ? pr.width / page.offsetWidth : 1;
-  const top = (cr.bottom - pr.top) / k + 6;
-  const left = Math.max(8, Math.min((cr.left - pr.left) / k, page.offsetWidth - b.offsetWidth - 8));
-  b.style.top = top + 'px';
-  b.style.left = left + 'px';
+  seSlashPlace(b, f);
 }
-window.seSlashGo = function() {
+// 배지를 '/구절' 바로 아래에 둔다. 커서 위치와 페이지 위치를 둘 다 Range 로 재서 단위를 맞춘다.
+function seSlashPlace(b, f) {
+  const page = b.parentElement;
+  const W = page.offsetWidth, H = page.offsetHeight;
+  let top = NaN, left = NaN;
+  try {
+    const rects = seSlashRange(f).getClientRects();
+    const cr = rects.length ? rects[rects.length - 1] : seSlashRange(f).getBoundingClientRect();
+    const pg = document.createRange(); pg.selectNode(page);
+    const pr = pg.getBoundingClientRect();
+    const k = W && pr.width ? pr.width / W : 1;
+    top = (cr.bottom - pr.top) / k + 6;
+    left = (cr.left - pr.left) / k;
+  } catch (e) {}
+  const bh = b.offsetHeight || 34, bw = b.offsetWidth || 160;
+  if (!isFinite(top) || top < 0 || top > H - bh) top = 44; // 이상한 값이면 페이지 위쪽에
+  if (!isFinite(left)) left = 16;
+  b.style.top = top + 'px';
+  b.style.left = Math.max(8, Math.min(left, W - bw - 8)) + 'px';
+}
+window.seSlashGo = function(e) {
+  if (e && e.preventDefault) e.preventDefault();
   const f = seSlash;
   const el = document.getElementById('se-text');
   if (!f || !el) return;
   if (!BIBLE_TEXT) { toast('먼저 "성경 가져오기"에서 성경을 올려주세요'); return; }
   if (!f.block) { toast('해당 구절을 찾지 못했습니다'); return; }
-  if (!el.contains(f.node) || f.node.textContent.length < f.end) { seSlashCheck(); return; }
-  const r = document.createRange();
-  r.setStart(f.node, f.start); r.setEnd(f.node, f.end);
+  let r;
+  try { r = seSlashRange(f); } catch (x) { r = null; }
+  if (!r || !el.contains(f.sn) || !el.contains(f.en) || r.toString() !== f.text) { seSlashCheck(); return; }
   // 같은 줄에 앞 글이 있으면 말씀은 다음 줄부터 넣는다
-  const prev = f.node.previousSibling;
-  const lineHasText = f.node.textContent.slice(0, f.start).trim() !== ''
-    || (prev && !/^(BR|DIV|P)$/.test(prev.nodeName) && (prev.textContent || '').trim() !== '');
+  const pre = document.createRange();
+  pre.selectNodeContents(seBlockOf(f.sn, el));
+  pre.setEnd(f.sn, f.so);
+  const frag = pre.cloneContents();
+  const brs = frag.querySelectorAll ? frag.querySelectorAll('br') : [];
+  const lastBr = brs.length ? brs[brs.length - 1] : null;
+  let tail = '';
+  if (lastBr) { let n = lastBr.nextSibling; while (n) { tail += n.textContent || ''; n = n.nextSibling; } }
+  else tail = frag.textContent || '';
+  const lineHasText = tail.replace(/[ ​]/g, ' ').trim() !== '';
   seLastRange = r;
   seSlashHide();
   insertIntoSermon((lineHasText ? '<br>' : '') + sermonVerseHTML(f.block));
@@ -2028,6 +2091,8 @@ function seSlashKey(e) {
   e.preventDefault();
   seSlashGo();
 }
+// iOS 는 이벤트 직후에 커서 위치를 고치기도 해서, 한 박자 뒤에 살핀다
+function seSlashSoon() { setTimeout(seSlashCheck, 0); }
 
 // 참조 입력칸(f-ref) 기준 삽입
 window.sermonInsertVerse = function() {
@@ -5340,7 +5405,7 @@ function renderSermonEditor() {
       <div class="se-page" style="height:${pageH}px">
         <div class="se-text" id="se-text" contenteditable="true" data-ph="설교 내용을 입력하세요 · /창세기 1:1 로 말씀 넣기">${richHTML(p.text || '')}</div>
         <canvas class="se-canvas" id="se-canvas" data-h="${pageH}"></canvas>
-        <button type="button" class="se-slash" id="se-slash" onmousedown="event.preventDefault()" onclick="seSlashGo()"></button>
+        <button type="button" class="se-slash" id="se-slash" onmousedown="event.preventDefault()" onpointerdown="seSlashGo(event)"></button>
       </div>
     </div>
     <div class="se-pagenav">
@@ -5357,9 +5422,11 @@ function renderSermonEditor() {
   });
   const st = $('#se-text');
   if (st) {
-    st.addEventListener('input', seSlashCheck);
+    st.addEventListener('input', seSlashSoon);
+    st.addEventListener('compositionend', seSlashSoon);
+    st.addEventListener('keyup', seSlashSoon);
     st.addEventListener('keydown', seSlashKey);
-    st.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== st) seSlashHide(); }, 150));
+    st.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== st) seSlashHide(); }, 400));
   }
 }
 
