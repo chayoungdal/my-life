@@ -769,6 +769,23 @@ body.se-unfrozen .se-frozen::before, body.se-unfrozen .se-topbar::before, body.s
 .ft-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ft-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; font-family: inherit; }
 .ft-chip.on { background: var(--text); border-color: var(--text); color: var(--surface); }
+/* 와인 노트 */
+.wn-row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border-light); cursor: pointer; }
+.wn-dot { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--bg); }
+.wn-name { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.wn-sweet { letter-spacing: 1px; font-size: 11px; color: var(--primary); white-space: nowrap; }
+.wn-sweet i { font-style: normal; color: var(--border); }
+.wn-tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: var(--bg); color: var(--text-secondary); margin-left: 4px; vertical-align: 1px; }
+.wn-tag.open { background: var(--primary-light); color: var(--primary); }
+.wn-kv { display: grid; grid-template-columns: 74px 1fr; gap: 6px 10px; font-size: 14px; line-height: 1.55; margin: 10px 0 4px; }
+.wn-kv b { color: var(--text-secondary); font-weight: 600; }
+.wn-sec { margin-top: 14px; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.wn-sec h4 { font-size: 13px; color: var(--text-secondary); margin-bottom: 2px; }
+.wn-stars button { border: 0; background: none; font-size: 26px; color: var(--border); cursor: pointer; padding: 0 2px; font-family: inherit; }
+.wn-stars button.on { color: #F2A900; }
+.wn-rec { padding: 12px 0; border-top: 1px solid var(--border-light); font-size: 14px; line-height: 1.65; }
+.wn-rec .wn-name { margin-bottom: 2px; }
+.wn-gl { font-size: 14px; line-height: 1.65; padding: 7px 0; border-top: 1px solid var(--border-light); }
 .ft-est { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 15px; line-height: 1.6; }
 .tab-item .tab-icon svg { width: 22px; height: 22px; display: block; }
 @media (min-width: 768px) {
@@ -803,6 +820,8 @@ body.se-unfrozen .se-frozen::before, body.se-unfrozen .se-topbar::before, body.s
   <button class="drawer-item" data-nav="memos"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h6M9 16h6"/></svg></span> 메모</button>
   <div class="drawer-section">건강</div>
   <button class="drawer-item" data-nav="fitness"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8v8M3.5 10v4M17.5 8v8M20.5 10v4M6.5 12h11"/></svg></span> 운동</button>
+  <div class="drawer-section">취향</div>
+  <button class="drawer-item" data-nav="wine"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5h9c.3 3.2-.2 6.8-4.5 7.5-4.3-.7-4.8-4.3-4.5-7.5zM12 11v9M8 20.5h8M7.7 7h8.6"/></svg></span> 와인 노트</button>
   <div class="drawer-section">투자</div>
   <button class="drawer-item" data-nav="stocks"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 4.5-6"/></svg></span> 증권 차트</button>
   <div class="drawer-section">데이터</div>
@@ -1640,6 +1659,7 @@ async function renderPage() {
     space: renderSpace,
     stocks: renderStocks,
     fitness: renderFitness,
+    wine: renderWine,
     backup: renderBackup,
     bible: renderBibleImport,
   };
@@ -3654,6 +3674,252 @@ window.stockPoint = function(ev) {
   const cross = $('#st-cross'), cx = (k - stockView.s0 + 0.5) * stockView.bw;
   if (cross) { cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.display = ''; }
   stockInfo(k);
+};
+
+// === 와인 노트 (내 와인 목록 · 당도/맛 설명 · 열린 병 알림 · 취향과 추천) ===
+// 와인 한 병은 memos 저장소에 kind:'wine' 로 둔다. 새 저장소를 만들지 않아 기기 사이 동기화와 백업이 그대로 된다.
+const WINE_TYPES = [
+  { id: 'sparkle_light', name: '약한 스파클링', ic: '\u{1F942}', days: 2, temp: '6~8℃ (냉장고에서 바로)' },
+  { id: 'sparkle', name: '스파클링', ic: '\u{1F37E}', days: 3, temp: '6~8℃ (냉장고에서 바로)' },
+  { id: 'white', name: '화이트', ic: '\u{1F942}', days: 4, temp: '8~12℃ (냉장고에서 꺼내 10분)' },
+  { id: 'rose', name: '로제', ic: '\u{1F338}', days: 4, temp: '8~10℃' },
+  { id: 'red', name: '레드', ic: '\u{1F377}', days: 5, temp: '14~18℃ (냉장고에서 꺼내 20~30분)' },
+  { id: 'dessert', name: '디저트 와인', ic: '\u{1F36F}', days: 14, temp: '8~10℃' },
+  { id: 'fortified', name: '주정강화 (포트 등)', ic: '\u{1F943}', days: 42, temp: '14~18℃ 또는 살짝 차갑게' },
+];
+const WINE_SWEET = ['', '드라이 (거의 안 닮)', '살짝 달콤', '중간 달콤', '달콤', '아주 달콤'];
+const WINE_STATUS = { have: '보관 중', opened: '열린 병', done: '다 마심' };
+// 사진으로 정리한 와인 (2026-12). uuid를 고정해 두어 여러 기기에서 넣어도 클라우드에서 한 병으로 합쳐진다.
+const WINE_MOSCATO = {
+  type: 'sparkle_light', country: '이탈리아', region: '피에몬테 · 아스티', grape: '모스카토 비앙코', grade: 'DOCG', sweet: 4,
+  taste: '복숭아, 살구, 청포도, 꽃 향. 달콤하고 사이다보다 약하게 톡 쏩니다. 1리터에 설탕 100~150g쯤 남아 있을 만큼 달지만 산미가 있어 깔끔합니다.',
+  food: '과일, 케이크, 치즈, 그리고 떡볶이처럼 매운 음식 (단맛이 매운맛을 달래 줍니다)',
+  keep: '오래 둘수록 좋아지는 술이 아닙니다. 산 뒤 1~2년 안에, 향이 살아 있을 때 드세요. 서늘하고 어두운 곳에 두세요.',
+  about: '모스카토 다스티는 이탈리아 북서쪽 피에몬테의 아스티 지역에서 모스카토 비앙코 포도로 만드는 약한 스파클링 와인입니다. 발효를 중간에 멈춰 포도의 단맛이 남고 도수가 낮습니다. DOCG는 이탈리아에서 가장 높은 품질 등급 표시입니다.',
+};
+const WINE_SEED = [
+  Object.assign({}, WINE_MOSCATO, { uuid: 'wine-seed-2612-01', name: '빌라 욜란다 모스카토 다스티', name_en: "Villa Jolanda Moscato d'Asti Dolce", abv: '약 5%', note: '줄무늬가 있는 병. 라벨의 Dolce는 "달콤한"이라는 뜻입니다.' }),
+  Object.assign({}, WINE_MOSCATO, { uuid: 'wine-seed-2612-02', name: '그라토 모스카토 다스티', name_en: "Grato Moscato d'Asti", abv: '약 5% (라벨 확인)', note: '노란 꽃 그림 라벨. 만든 곳은 아직 확인하지 못했습니다. 뒷면 라벨을 보면 알 수 있어요.' }),
+  Object.assign({}, WINE_MOSCATO, { uuid: 'wine-seed-2612-03', name: '브리코 리엘라 모스카토 다스티', name_en: "Bricco Riella Moscato d'Asti", producer: '카시나 피안 도르 (Cascina Pian d’Or)', abv: '5~7% (판매처마다 달라 라벨 확인)', note: '초록 라벨.' }),
+  Object.assign({}, WINE_MOSCATO, { uuid: 'wine-seed-2612-04', name: '두체사 리아 모스카토 다스티', name_en: "DuchessaLia Moscato d'Asti", producer: '두체사 리아 (Duchessa Lia)', region: '피에몬테 · 산토 스테파노 벨보', vintage: '2024', abv: '약 5.5%', note: '모스카토로 이름난 마을 산토 스테파노 벨보에서 만들었습니다. 향이 진한 편입니다. 2024년 포도라 2025~2026년에 마시기 좋습니다.' }),
+  Object.assign({}, WINE_MOSCATO, { uuid: 'wine-seed-2612-05', name: '카 비앙카 모스카토 다스티', name_en: "Ca' Bianca Moscato d'Asti", producer: '카 비앙카 (Ca’ Bianca)', abv: '약 5.5%', note: '돌려 따는 마개라 열고 닫기 편합니다.' }),
+  Object.assign({}, WINE_MOSCATO, { uuid: 'wine-seed-2612-06', name: '칸티 모스카토', name_en: 'Canti Moscato', producer: '칸티 (Canti)', abv: '약 5.5%', note: '나비 그림 라벨. 칸티의 모스카토 다스티라면 5.5%입니다. 라벨에 "d’Asti"가 있는지 확인해 보세요.' }),
+  { uuid: 'wine-seed-2612-07', name: '산토르솔라 모스카토 퀴베 돌체', name_en: "Casa Sant'Orsola Moscato Cuvée Dolce", type: 'sparkle', country: '이탈리아', grape: '모스카토', sweet: 5, abv: '약 7~8% (라벨 확인)', status: 'opened',
+    taste: '모스카토 다스티보다 거품이 훨씬 많고, 9병 가운데 가장 단 편입니다. 청포도와 꿀 향.',
+    food: '과일, 아이스크림, 생일 케이크, 가벼운 건배용', keep: '열면 거품이 금방 빠집니다. 마개로 꼭 막아 냉장고에 두고 2~3일 안에 드세요.',
+    about: 'DOCG 등급은 아닌 일반 스파클링(스푸만테) 와인이라 부담 없이 마시기 좋습니다. Cuvée Dolce는 "달콤하게 섞어 만든"이라는 뜻입니다.', note: '이미 열려 있음 (코르크로 막아 둠).' },
+  { uuid: 'wine-seed-2612-08', name: '잘레오 세미둘세', name_en: 'Zaleo Semidulce', type: 'red', country: '스페인', region: '엑스트레마두라 · 리베라 델 과디아나', producer: '비냐올리바 (Viñaoliva)', grape: '템프라니요 (추정)', grade: 'DO', sweet: 3, abv: '약 11~12% (라벨 확인)',
+    taste: '체리, 자두 맛. 떫은맛이 적고 부드럽게 달아서 레드 와인을 처음 마시는 분에게 좋습니다.',
+    food: '불고기, 양념갈비, 떡갈비처럼 달짝지근한 고기 요리, 피자',
+    keep: '열기 전에는 눕히거나 세워서 서늘한 곳에. 열면 마개를 막아 냉장고에 두고 3~5일 안에 드세요.',
+    about: 'Semidulce는 스페인어로 "약간 단"이라는 뜻입니다. DO는 스페인의 원산지 보호 등급입니다.' },
+  { uuid: 'wine-seed-2612-09', name: '테일러스 파인 루비 포트', name_en: "Taylor's Fine Ruby Port", type: 'fortified', country: '포르투갈', region: '도루 · 빌라 노바 데 가이아', producer: '테일러 플래드게이트 (1692년 설립)', grape: '도루 지역 토종 포도 여러 가지', sweet: 5, abv: '20%', status: 'opened',
+    taste: '진한 베리, 건포도, 자두 잼 맛. 달고 묵직하며 도수가 높아 따뜻하게 넘어갑니다.',
+    food: '다크 초콜릿, 호두·아몬드, 블루치즈, 브라우니',
+    keep: '도수가 높아 오래가지만, 연 뒤에는 냉장고에 두고 4~6주 안에 드세요. 세워서 보관합니다.',
+    about: '포도주를 만드는 중간에 브랜디를 넣어 발효를 멈춘 "주정강화 와인"입니다. 그래서 달고 도수가 높습니다. 루비 포트는 오래 숙성하지 않아 과일 맛이 살아 있는 기본 포트입니다. 작은 잔(60ml 정도)에 식후 디저트처럼 드세요.' },
+];
+// 추천용 와인 스타일 (특정 상품이 아니라 가게에서 찾을 수 있는 종류)
+const WINE_STYLES = [
+  { name: '아스티 (아스티 스푸만테)', type: 'sparkle', sweet: 4, find: 'Asti DOCG', why: '모스카토 다스티와 같은 포도·같은 지역인데 거품이 많고 도수가 조금 높습니다 (7~9%).' },
+  { name: '브라케토 다퀴', type: 'sparkle_light', sweet: 4, find: "Brachetto d'Acqui", why: '빨간색의 달콤한 약한 스파클링입니다. 딸기와 장미 향이 나고 도수가 5~6%로 낮습니다.' },
+  { name: '핑크 모스카토', type: 'rose', sweet: 4, find: 'Pink Moscato, Moscato Rosé', why: '모스카토에 붉은 포도를 조금 섞어 분홍빛이 납니다. 맛은 모스카토처럼 달콤합니다.' },
+  { name: '람브루스코 아마빌레', type: 'sparkle', sweet: 3, find: 'Lambrusco Amabile / Dolce', why: '이탈리아의 달콤한 빨간 스파클링입니다. 피자, 삼겹살과 잘 맞습니다.' },
+  { name: '독일 리슬링 슈패트레제', type: 'white', sweet: 4, find: 'Riesling Spätlese', why: '사과, 복숭아, 꿀 맛의 달콤한 화이트입니다. 거품이 없는 모스카토를 찾는다면 이것.' },
+  { name: '독일 리슬링 카비네트', type: 'white', sweet: 3, find: 'Riesling Kabinett', why: '단맛이 조금 덜하고 산뜻합니다. 달콤한 와인에서 덜 단 와인으로 넘어가는 첫걸음으로 좋습니다.' },
+  { name: '게뷔르츠트라미너', type: 'white', sweet: 2, find: 'Gewürztraminer (프랑스 알자스, 독일)', why: '리치와 장미 향이 아주 진합니다. 향이 좋은 모스카토를 좋아하면 잘 맞습니다.' },
+  { name: '프로세코 엑스트라 드라이', type: 'sparkle', sweet: 2, find: 'Prosecco Extra Dry', why: '이름과 달리 살짝 달콤한 이탈리아 스파클링입니다. 청사과, 배 맛. 단 와인에서 한 걸음 넓혀 보기 좋습니다.' },
+  { name: '보졸레', type: 'red', sweet: 1, find: 'Beaujolais (가메 포도)', why: '떫은맛이 적고 가벼운 프랑스 레드입니다. 잘레오처럼 부드러운 레드를 좋아하면 다음 단계로 좋습니다.' },
+  { name: '달콤한 레드 블렌드', type: 'red', sweet: 3, find: 'Sweet Red, Dulce, Semidulce', why: '잘레오처럼 단맛을 남긴 레드입니다. 스페인 "Semidulce/Dulce", 칠레·미국 "Sweet Red" 라벨을 찾으세요.' },
+  { name: '토니 포트', type: 'fortified', sweet: 5, find: 'Tawny Port', why: '루비 포트를 나무통에서 오래 숙성한 것입니다. 견과, 캐러멜 맛이 나고 차갑게 마셔도 좋습니다.' },
+  { name: '소테른 / 토카이', type: 'dessert', sweet: 5, find: 'Sauternes (프랑스), Tokaji (헝가리)', why: '꿀과 살구 맛의 귀한 디저트 와인입니다. 작은 병(375ml)으로도 팝니다.' },
+  { name: '아이스와인', type: 'dessert', sweet: 5, find: 'Icewine / Eiswein (캐나다, 독일)', why: '언 포도로 만들어 아주 달고 진합니다. 특별한 날 디저트로.' },
+  { name: '피노 누아', type: 'red', sweet: 1, find: 'Pinot Noir', why: '가볍고 향긋한 레드입니다. 떫은맛이 부담스러울 때 고르기 좋은 드라이 레드입니다.' },
+];
+const WINE_GLOSSARY = [
+  ['Dolce · Dulce · Doux · Sweet', '달콤한'], ['Semidulce · Semi-secco · Amabile', '약간 단'], ['Secco · Seco · Sec · Dry', '드라이 (단맛이 거의 없음)'],
+  ['Brut', '스파클링에서 "드라이". Extra Dry는 오히려 Brut보다 조금 더 답니다'], ['Frizzante', '약하게 톡 쏘는'], ['Spumante · Cava · Crémant', '거품이 많은 스파클링'],
+  ['DOCG · DOC (이탈리아) / DO (스페인) / AOC (프랑스)', '원산지와 만드는 법을 나라가 정해 둔 등급'], ['Vintage (예: 2024)', '포도를 딴 해'],
+  ['Spätlese · Kabinett (독일)', '늦게 딴 포도(더 단) · 제때 딴 포도(산뜻한)'], ['Port · Porto', '브랜디를 넣어 달고 독한 포르투갈 와인'],
+];
+let wineAll = [], wineFilter = 'all', WN = null;
+function wineType(id) { return WINE_TYPES.find(t => t.id === id) || WINE_TYPES[2]; }
+function wineSweetHTML(n) { n = Math.max(0, Math.min(5, n | 0)); return `<span class="wn-sweet" title="당도 ${n}/5">${'●'.repeat(n)}<i>${'●'.repeat(5 - n)}</i></span>`; }
+function wineDaysSince(ymd) { return Math.round((new Date(toLocalYMD(new Date()) + 'T00:00:00') - new Date(ymd + 'T00:00:00')) / 86400000); }
+async function wineLoad() {
+  const list = await dbGetAll('memos');
+  const rank = { opened: 0, have: 1, done: 2 };
+  wineAll = list.filter(m => m.kind === 'wine').sort((a, b) => (rank[a.status || 'have'] - rank[b.status || 'have']) || (a.created_at || '').localeCompare(b.created_at || ''));
+}
+// 내 취향: 평점을 준 와인은 평점만큼, 아직 안 마신 와인은 가볍게 센다
+function wineTaste() {
+  let w = 0, s = 0; const types = {};
+  wineAll.forEach(x => {
+    const k = x.rating ? (x.rating >= 4 ? 3 : x.rating === 3 ? 1 : -1) : 0.5;
+    if (k > 0) { w += k; s += k * (x.sweet || 3); }
+    types[x.type] = (types[x.type] || 0) + k;
+  });
+  return { sweet: w ? s / w : 3, types, rated: wineAll.filter(x => x.rating).length };
+}
+function wineRecs() {
+  const t = wineTaste();
+  const pool = WINE_STYLES;
+  const score = st => -Math.abs(st.sweet - t.sweet) * 2 + Math.max(-2, Math.min(3, t.types[st.type] || 0));
+  const like = pool.slice().sort((a, b) => score(b) - score(a)).slice(0, 3);
+  const wider = pool.filter(st => !like.includes(st) && st.sweet <= Math.round(t.sweet) - 1 && st.sweet >= Math.round(t.sweet) - 3)
+    .sort((a, b) => b.sweet - a.sweet || score(b) - score(a)).slice(0, 2);
+  return { t, like, wider };
+}
+
+async function renderWine() {
+  await wineLoad();
+  const n = { have: 0, opened: 0, done: 0 }; wineAll.forEach(x => { n[x.status || 'have']++; });
+  const shown = wineAll.filter(x => wineFilter === 'all' || (x.status || 'have') === wineFilter);
+  const seeded = wineAll.some(x => /^wine-seed-2612-/.test(x.uuid || ''));
+  const opened = wineAll.filter(x => x.status === 'opened');
+  const r = wineRecs();
+  const sweetWord = r.t.sweet >= 4 ? '달콤한' : r.t.sweet >= 3 ? '적당히 단' : r.t.sweet >= 2 ? '살짝 단' : '드라이한';
+  const topType = Object.keys(r.t.types).sort((a, b) => r.t.types[b] - r.t.types[a])[0];
+  const recRow = st => `<div class="wn-rec"><div class="wn-name">${esc(st.name)} ${wineSweetHTML(st.sweet)}</div><div>${esc(st.why)}</div><div class="item-meta">라벨에서 찾을 말: ${esc(st.find)} · ${esc(wineType(st.type).name)}</div></div>`;
+  $('#mainContent').innerHTML = `
+    <div class="page-header"><div style="display:flex;align-items:center;gap:10px"><button class="btn btn-secondary btn-sm" onclick="navigateTo('dashboard')">&larr; 홈</button><h2 style="font-size:20px">와인 노트</h2></div><span class="item-meta">${wineAll.length}병</span></div>
+    ${seeded ? '' : `<div class="hm-card"><div class="hm-top"><span class="hm-label">사진으로 정리한 와인</span></div>
+      <div class="hm-empty">모스카토 다스티 6병, 산토르솔라 모스카토, 잘레오 세미둘세, 테일러스 루비 포트까지 9병의 설명을 넣어 둘 수 있어요.</div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px" onclick="wineSeed()">9병 넣기</button></div>`}
+    ${opened.length ? `<div class="hm-card"><div class="hm-top"><span class="hm-label">열린 병</span></div>
+      ${opened.map(x => { const t = wineType(x.type); if (!x.opened_date) return `<div class="wn-gl"><b>${esc(x.name)}</b><br><span class="item-meta" style="font-size:14px">연 날짜를 적으면 언제까지 마시면 좋은지 알려 드려요.</span> <button class="hm-more" onclick="wineOpen(${x.id})">오늘 열었어요</button></div>`;
+        const d = wineDaysSince(x.opened_date), left = t.days - d;
+        return `<div class="wn-gl"><b>${esc(x.name)}</b><br><span style="font-size:14px">${d ? d + '일 전에 열었어요' : '오늘 열었어요'} · ${left > 0 ? `<b style="color:var(--primary)">${left}일 안에</b> 드세요` : '<b style="color:#E03131">맛이 빠지기 시작했을 수 있어요</b>'}</span></div>`; }).join('')}</div>` : ''}
+    <div class="hm-card">
+      <div class="ft-chips" style="margin-bottom:6px">${[['all', '전체 ' + wineAll.length], ['have', '보관 중 ' + n.have], ['opened', '열린 병 ' + n.opened], ['done', '다 마심 ' + n.done]].map(([k, l]) => `<button class="ft-chip${wineFilter === k ? ' on' : ''}" onclick="wineSetFilter('${k}')">${l}</button>`).join('')}</div>
+      ${shown.length ? shown.map(x => { const t = wineType(x.type); return `<div class="wn-row" onclick="wineShow(${x.id})">
+        <div class="wn-dot">${t.ic}</div>
+        <div style="flex:1;min-width:0"><div class="wn-name">${esc(x.name)}${x.vintage ? ' ' + esc(x.vintage) : ''}${x.status === 'opened' ? '<span class="wn-tag open">열림</span>' : x.status === 'done' ? '<span class="wn-tag">다 마심</span>' : ''}</div>
+          <div class="item-meta">${esc(t.name)}${x.country ? ' · ' + esc(x.country) : ''}${x.abv ? ' · ' + esc(String(x.abv).replace(/ \(.*\)$/, '')) : ''}${x.rating ? ' · ' + '★'.repeat(x.rating) : ''}</div></div>
+        ${wineSweetHTML(x.sweet)}</div>`; }).join('') : '<div class="hm-empty">여기에 해당하는 와인이 없습니다.</div>'}
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px" onclick="wineEdit()">+ 와인 더하기</button>
+      <p class="item-meta" style="margin-top:10px;line-height:1.6">당도 ●●●●● 는 5점 만점입니다. 1은 단맛이 거의 없는 드라이, 5는 아주 달콤합니다.</p>
+    </div>
+    ${wineAll.length ? `<div class="hm-card">
+      <div class="hm-top"><span class="hm-label">내 취향</span><span class="hm-label" style="font-weight:500">평가 ${r.t.rated}병</span></div>
+      <div style="font-size:16px;font-weight:700;line-height:1.5">${sweetWord} ${esc(wineType(topType).name)} 쪽을 좋아하세요</div>
+      <p class="item-meta" style="line-height:1.6;margin-top:4px">${r.t.rated ? '별점 준 와인을 바탕으로 계산했어요. 별점이 쌓일수록 정확해집니다.' : '지금은 가진 와인으로만 짐작했어요. 마신 뒤 별점을 주면 추천이 더 정확해집니다.'}</p>
+      <div class="hm-label" style="margin-top:14px">이런 와인도 좋아하실 거예요</div>
+      ${r.like.map(recRow).join('')}
+      ${r.wider.length ? `<div class="hm-label" style="margin-top:14px">한 걸음 넓혀 보기 (조금 덜 단 와인)</div>${r.wider.map(recRow).join('')}` : ''}
+    </div>` : ''}
+    <div class="hm-card">
+      <div class="hm-top"><span class="hm-label">라벨 읽는 법</span></div>
+      ${WINE_GLOSSARY.map(([a, b]) => `<div class="wn-gl"><b>${esc(a)}</b><br><span class="item-meta" style="font-size:14px">${esc(b)}</span></div>`).join('')}
+    </div>
+    <p class="st-disc">도수·생산자 같은 정보는 판매처 자료를 바탕으로 했고, 정확한 값은 병 라벨이 기준입니다. 술은 적당히, 운전 전에는 마시지 마세요.</p>`;
+}
+window.wineSetFilter = function(k) { wineFilter = k; renderWine(); };
+window.wineSeed = async function() {
+  await wineLoad();
+  const have = new Set(wineAll.map(x => x.uuid));
+  let added = 0;
+  for (const s of WINE_SEED) {
+    if (have.has(s.uuid)) continue;
+    await dbAdd('memos', Object.assign({ kind: 'wine', title: '와인', content: '', status: 'have' }, s));
+    added++;
+  }
+  toast(added ? `${added}병을 넣었습니다` : '이미 들어 있습니다');
+  renderWine();
+};
+window.wineShow = function(id) {
+  const x = wineAll.find(w => w.id === id); if (!x) return;
+  const t = wineType(x.type), st = x.status || 'have';
+  const kv = [['종류', t.name], ['당도', wineSweetHTML(x.sweet) + ' ' + esc(WINE_SWEET[x.sweet] || '')], ['도수', esc(x.abv)], ['나라·지역', esc([x.country, x.region].filter(Boolean).join(' · '))], ['포도', esc(x.grape)], ['만든 곳', esc(x.producer)], ['등급', esc(x.grade)], ['연도', esc(x.vintage)], ['산 날·곳', esc([x.buy_date, x.shop, x.price ? Number(x.price).toLocaleString('ko-KR') + '원' : ''].filter(Boolean).join(' · '))], ['마시는 온도', esc(x.temp || t.temp)]]
+    .filter(([, v]) => v && v.replace(/<[^>]+>/g, '').trim());
+  const sec = (h, v) => v ? `<div class="wn-sec"><h4>${h}</h4>${esc(v)}</div>` : '';
+  showModal(`
+    <div class="modal-header"><span class="modal-title">${t.ic} ${esc(x.name)}</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div style="max-height:64vh;overflow-y:auto">
+      ${x.name_en ? `<div class="item-meta">${esc(x.name_en)}</div>` : ''}
+      <div class="wn-kv">${kv.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div>
+      ${sec('맛과 향', x.taste)}${sec('어울리는 음식', x.food)}${sec('보관', x.keep)}${sec('알아 두면 좋은 것', x.about)}${sec('메모', x.note)}
+      <div class="wn-sec"><h4>상태</h4><div class="ft-chips">${Object.keys(WINE_STATUS).map(k => `<button class="ft-chip${st === k ? ' on' : ''}" onclick="wineSetStatus(${x.id}, '${k}')">${WINE_STATUS[k]}</button>`).join('')}</div>
+        ${st === 'opened' ? `<div class="item-meta" style="margin-top:6px">${x.opened_date ? `${esc(x.opened_date)}에 열었어요 · ` : ''}열면 ${t.days >= 30 ? Math.round(t.days / 7) + '주' : t.days + '일'} 안에 드세요</div>` : ''}</div>
+      <div class="wn-sec"><h4>내 평가</h4><div class="wn-stars">${[1, 2, 3, 4, 5].map(i => `<button class="${(x.rating || 0) >= i ? 'on' : ''}" onclick="wineRate(${x.id}, ${i})" aria-label="${i}점">★</button>`).join('')}</div>
+        <textarea class="form-input" id="wn-mynote" rows="2" style="margin-top:6px" placeholder="마셔 본 느낌 한 줄 (예: 너무 달았다, 향이 좋았다)">${esc(x.my_note || '')}</textarea>
+        <button class="btn btn-secondary btn-sm" style="margin-top:6px" onclick="wineSaveNote(${x.id})">느낌 저장</button></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-secondary" onclick="wineDel(${x.id})">지우기</button><button class="btn btn-secondary" onclick="wineEdit(${x.id})">고치기</button><button class="btn btn-primary" onclick="closeModal()">닫기</button></div>`);
+};
+async function wineUpdate(id, patch) {
+  const cur = await dbGet('memos', id); if (!cur) return null;
+  Object.assign(cur, patch);
+  await dbPut('memos', cur);
+  await wineLoad();
+  return cur;
+}
+window.wineSetStatus = async function(id, st) {
+  const cur = wineAll.find(w => w.id === id);
+  const patch = { status: st };
+  if (st === 'opened' && cur && cur.status !== 'opened') patch.opened_date = toLocalYMD(new Date());
+  if (st === 'done') patch.done_date = toLocalYMD(new Date());
+  await wineUpdate(id, patch);
+  if (currentPage === 'wine') renderWine();
+  wineShow(id);
+  if (st === 'done') toast('다 마셨어요! 별점을 주면 추천에 반영됩니다');
+};
+window.wineOpen = async function(id) { await wineUpdate(id, { status: 'opened', opened_date: toLocalYMD(new Date()) }); toast('오늘 연 것으로 적었습니다'); renderWine(); };
+window.wineRate = async function(id, n) {
+  const cur = wineAll.find(w => w.id === id);
+  await wineUpdate(id, { rating: cur && cur.rating === n ? 0 : n });
+  if (currentPage === 'wine') renderWine();
+  wineShow(id);
+};
+window.wineSaveNote = async function(id) { await wineUpdate(id, { my_note: ($('#wn-mynote').value || '').trim().slice(0, 300) }); toast('저장했습니다'); };
+window.wineDel = async function(id) {
+  if (!confirm('이 와인을 목록에서 지울까요?')) return;
+  await dbDelete('memos', id);
+  closeModal(); toast('지웠습니다'); renderWine();
+};
+window.wineEdit = function(id) {
+  const x = id ? wineAll.find(w => w.id === id) : null;
+  WN = { id: x ? x.id : null, type: x ? x.type : 'red', sweet: x ? (x.sweet || 3) : 3 };
+  const f = (key, label, ph, extra) => `<div class="form-group"><label class="form-label">${label}</label><input class="form-input" id="wn-${key}" value="${esc(x && x[key] != null ? String(x[key]) : '')}" placeholder="${ph}" ${extra || ''}></div>`;
+  const ta = (key, label, ph) => `<div class="form-group"><label class="form-label">${label}</label><textarea class="form-input" id="wn-${key}" rows="2" placeholder="${ph}">${esc(x && x[key] || '')}</textarea></div>`;
+  showModal(`
+    <div class="modal-header"><span class="modal-title">${x ? '와인 고치기' : '와인 더하기'}</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div style="max-height:62vh;overflow-y:auto">
+      ${f('name', '이름 (필수)', '예: 잘레오 세미둘세')}
+      <label class="form-label">종류</label>
+      <div class="ft-chips" id="wn-types">${WINE_TYPES.map(t => `<button class="ft-chip${WN.type === t.id ? ' on' : ''}" data-v="${t.id}" onclick="winePick('type', '${t.id}')">${t.ic} ${esc(t.name)}</button>`).join('')}</div>
+      <label class="form-label" style="margin-top:16px">당도</label>
+      <div class="ft-chips" id="wn-sweets">${[1, 2, 3, 4, 5].map(i => `<button class="ft-chip${WN.sweet === i ? ' on' : ''}" data-v="${i}" onclick="winePick('sweet', ${i})">${i} ${WINE_SWEET[i].split(' ')[0]}</button>`).join('')}</div>
+      <div class="form-row" style="margin-top:16px">${f('country', '나라', '예: 이탈리아')}${f('abv', '도수', '예: 5.5%')}</div>
+      <div class="form-row">${f('vintage', '연도', '예: 2024', 'inputmode="numeric"')}${f('grape', '포도', '예: 모스카토')}</div>
+      <div class="form-row">${f('shop', '산 곳', '예: 이마트')}${f('price', '가격 (원)', '예: 15000', 'inputmode="numeric"')}</div>
+      ${f('buy_date', '산 날', toLocalYMD(new Date()), 'type="date"')}
+      ${ta('taste', '맛과 향', '예: 체리 맛, 떫지 않음')}
+      ${ta('note', '메모', '예: 친구 선물')}
+      <p class="item-meta" style="line-height:1.6">라벨 사진을 Claude에게 보내 주시면 맛·음식·보관 설명을 채워 드릴 수 있어요.</p>
+    </div>
+    <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="wineSave()">저장</button></div>`);
+};
+window.winePick = function(key, v) {
+  if (!WN) return;
+  WN[key] = v;
+  const box = $(key === 'type' ? '#wn-types' : '#wn-sweets');
+  if (box) box.querySelectorAll('.ft-chip').forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(v)));
+};
+window.wineSave = async function() {
+  if (!WN) return;
+  const val = k => ($('#wn-' + k).value || '').trim();
+  const name = val('name');
+  if (!name) { toast('이름을 적어 주세요'); return; }
+  const price = parseInt(val('price').replace(/[^\d]/g, ''), 10);
+  const data = { name: name.slice(0, 80), type: WN.type, sweet: WN.sweet, country: val('country').slice(0, 30), abv: val('abv').slice(0, 30), vintage: val('vintage').slice(0, 10),
+    grape: val('grape').slice(0, 40), shop: val('shop').slice(0, 40), price: price > 0 ? price : null, buy_date: val('buy_date'), taste: val('taste').slice(0, 400), note: val('note').slice(0, 400) };
+  if (WN.id) await wineUpdate(WN.id, data);
+  else await dbAdd('memos', Object.assign({ kind: 'wine', title: '와인', content: '', status: 'have' }, data));
+  const id = WN.id; WN = null;
+  closeModal(); toast('저장했습니다');
+  await renderWine();
+  if (id) wineShow(id);
 };
 
 // === 운동 (하루 운동 기록 · 열량 계산 · 주간 요약 · 나에게 맞는 운동 찾기) ===
@@ -6244,7 +6510,7 @@ window.deleteItem = async function(store, id) {
 window.exportBackup = exportBackup;
 window.importBackup = importBackup;
 
-const APP_PAGES = ['dashboard', 'schedule', 'routine', 'scripture', 'prayer', 'diary', 'plans', 'ideas', 'sermons', 'memos', 'space', 'stocks', 'fitness', 'backup', 'bible'];
+const APP_PAGES = ['dashboard', 'schedule', 'routine', 'scripture', 'prayer', 'diary', 'plans', 'ideas', 'sermons', 'memos', 'space', 'stocks', 'fitness', 'wine', 'backup', 'bible'];
 learnLoadExtra(); // 매주 더해지는 '오늘의 배움' 내용
 briefLoad();      // 매일 아침 올라오는 '아침 시황'
 stockLoad();      // 하루 몇 번 갱신되는 증권 시세
