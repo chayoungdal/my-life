@@ -466,6 +466,7 @@ body.se-unfrozen .se-frozen::before, body.se-unfrozen .se-topbar::before, body.s
 .se-slash { position: absolute; z-index: 6; display: none; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 7px 14px; border-radius: 999px; border: none; background: var(--primary); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.3; box-shadow: 0 4px 14px rgba(0,0,0,0.22); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: inherit; }
 .se-slash.show { display: inline-flex; }
 .se-slash.off { background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+#se-verse-btn.ready { background: var(--primary) !important; color: #fff !important; }
 .se-slash .se-slash-go { background: rgba(255,255,255,0.25); border-radius: 999px; padding: 1px 8px; font-size: 13px; }
 .se-pagenav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
 @media (max-width: 767px) {
@@ -2050,7 +2051,24 @@ function seSlashHide() {
   seSlash = null;
   const b = document.getElementById('se-slash');
   if (b) b.classList.remove('show', 'off');
+  seVerseBtnSet(null);
 }
+// 도구 줄의 '말씀' 버튼: '/구절'을 알아본 동안에는 그 구절을 넣는 버튼이 된다
+function seVerseBtnSet(block) {
+  const v = document.getElementById('se-verse-btn');
+  if (!v) return;
+  v.classList.toggle('ready', !!block);
+  v.innerHTML = block ? '&#128214; ' + esc(block.label) + ' 넣기' : '&#128214; 말씀';
+}
+let seVerseBtnUsed = false;
+window.seVerseBtnDown = function(e) {
+  // 손가락이 닿는 순간 넣는다 (키보드가 내려가며 커서가 사라지기 전에)
+  if (seSlash && seSlash.block) { e.preventDefault(); seVerseBtnUsed = true; seSlashGo(); }
+};
+window.seVerseBtnClick = function() {
+  if (seVerseBtnUsed) { seVerseBtnUsed = false; return; }
+  sermonVersePrompt();
+};
 const SE_BLOCK = /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|PRE)$/;
 // 커서 자리를 (글자 조각, 몇 번째 글자) 로 바꾼다. iOS 는 (줄 상자, 몇 번째 칸) 으로 줄 때가 있다.
 function seCaretText(el) {
@@ -2121,6 +2139,7 @@ function seSlashCheck() {
   if (!BIBLE_TEXT) b.innerHTML = '&#128214; 성경을 먼저 가져오세요';
   else if (!block) b.textContent = '찾을 수 없는 구절입니다';
   else b.innerHTML = '&#128214; ' + esc(block.label) + ' <span class="se-slash-go">입력</span>';
+  seVerseBtnSet(block);
   seSlashPlace(b, f);
 }
 // 배지를 '/구절' 바로 아래에 둔다. 커서 위치와 페이지 위치를 둘 다 Range 로 재서 단위를 맞춘다.
@@ -2134,7 +2153,11 @@ function seSlashPlace(b, f) {
     const pg = document.createRange(); pg.selectNode(page);
     const pr = pg.getBoundingClientRect();
     const k = W && pr.width ? pr.width / W : 1;
-    top = (cr.bottom - pr.top) / k + 6;
+    const bh0 = b.offsetHeight || 34;
+    const vv = window.visualViewport;
+    const keyboardUp = !!vv && vv.height < window.innerHeight * 0.8; // 화면 키보드가 아래를 가리고 있다
+    const above = (cr.top - pr.top) / k - bh0 - 6;
+    top = keyboardUp && above >= 0 ? above : (cr.bottom - pr.top) / k + 6;
     left = (cr.left - pr.left) / k;
   } catch (e) {}
   const bh = b.offsetHeight || 34, bw = b.offsetWidth || 160;
@@ -2175,6 +2198,7 @@ function seSlashKey(e) {
 }
 // iOS 는 이벤트 직후에 커서 위치를 고치기도 해서, 한 박자 뒤에 살핀다
 function seSlashSoon() { setTimeout(seSlashCheck, 0); }
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (seSlash) seSlashCheck(); });
 
 // 참조 입력칸(f-ref) 기준 삽입
 window.sermonInsertVerse = function() {
@@ -5493,7 +5517,7 @@ function renderSermonEditor() {
       <button class="se-tool active" id="tool-type" onclick="sePen(false)">&#9000; 타이핑</button>
       <button class="se-tool" id="tool-pen" onclick="sePen(true)">&#9998; 필기</button>
       <button class="se-tool" id="tool-erase" onclick="seErase()">&#9003; 지우개</button>
-      <button class="se-tool" style="background:var(--primary-light);color:var(--primary);border-color:var(--primary)" onclick="sermonVersePrompt()">&#128214; 말씀</button>
+      <button class="se-tool" id="se-verse-btn" style="background:var(--primary-light);color:var(--primary);border-color:var(--primary)" onmousedown="event.preventDefault()" onpointerdown="seVerseBtnDown(event)" onclick="seVerseBtnClick()">&#128214; 말씀</button>
       <span style="width:1px;height:22px;background:var(--border);margin:0 2px"></span>
       <button class="se-tool" onmousedown="event.preventDefault()" onclick="seFontSize(-1)" title="선택 글씨 작게 (먼저 드래그로 선택)" aria-label="선택 글씨 작게">가&minus;</button>
       <button class="se-tool" onmousedown="event.preventDefault()" onclick="seFontSize(1)" title="선택 글씨 크게 (먼저 드래그로 선택)" aria-label="선택 글씨 크게">가+</button>
