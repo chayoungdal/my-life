@@ -1145,6 +1145,25 @@ window.cloudSaveConfig = async function () {
   renderBackup();
 };
 
+// --- 동기화 실패 기록: 콘솔에만 남던 오류를 화면에서 볼 수 있게 기기에 적어 둔다 ---
+function cloudErrText(e) {
+  const c = (e && e.code) || '';
+  if (c === 'permission-denied' || /permission|insufficient/i.test((e && e.message) || '')) return 'Firebase 규칙이 막고 있습니다';
+  if (c === 'unavailable' || c === 'deadline-exceeded') return '인터넷 연결이 불안정합니다';
+  if (c === 'unauthenticated') return '로그인이 풀렸습니다';
+  if (c === 'resource-exhausted') return 'Firebase 무료 사용량을 넘었습니다';
+  return (e && (e.code || e.message)) || '알 수 없는 오류';
+}
+function cloudNoteError(e) {
+  try { localStorage.setItem('cloudLastError', JSON.stringify({ at: new Date().toISOString(), code: (e && e.code) || '', text: cloudErrText(e) })); } catch (x) {}
+}
+function cloudNoteOk() {
+  try { localStorage.removeItem('cloudLastError'); localStorage.setItem('cloudLastOk', new Date().toISOString()); } catch (x) {}
+}
+function cloudLastError() {
+  try { return JSON.parse(localStorage.getItem('cloudLastError') || 'null'); } catch (x) { return null; }
+}
+
 function cloudPush(store, op, data) {
   if (!CLOUD_STORES.includes(store)) return;
   if (!data || !data.uuid) return;
@@ -1156,7 +1175,8 @@ function cloudPush(store, op, data) {
   }
   if (!cloudEnabled() || suppressCloudPush) return;
   fbDb.collection('users').doc(fbUser.uid).collection(store).doc(data.uuid).set(stripForCloud(data))
-    .catch(err => console.warn('cloudPush 실패', store, err));
+    .then(cloudNoteOk)
+    .catch(err => { console.warn('cloudPush 실패', store, err); cloudNoteError(err); });
 }
 // 로그아웃 상태에서 지운 항목을 기기에 적어 둔다
 function cloudQueueDelete(store, uuid) {
@@ -1252,8 +1272,9 @@ async function cloudPullAll() {
       }
     }
     cloudSetStatus(`로그인됨: ${fbUser.email || fbUser.uid} · 동기화 완료`);
+    cloudNoteOk();
   } catch (e) {
-    console.warn(e); cloudSetStatus('동기화 실패: ' + e.message);
+    console.warn(e); cloudNoteError(e); cloudSetStatus('동기화 실패: ' + cloudErrText(e));
   } finally {
     suppressCloudPush = false;
     cloudPendingPulls--;
@@ -1318,6 +1339,67 @@ async function applyCloudChangeLocal(store, change) {
   });
 }
 
+// --- 동기화 점검: 이 기기의 설정·로그인·클라우드 읽고 쓰기·기록 수를 차례로 확인해 쉬운 말로 보여 준다 ---
+window.cloudCheck = async function() {
+  const out = document.getElementById('cloud-check-out');
+  if (!out) return;
+  const rows = [];
+  const draw = (busy) => {
+    out.innerHTML = '<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">' + rows.map(r =>
+      `<div style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.55"><span style="flex-shrink:0;font-weight:700;color:${r.ok === true ? 'var(--success, #16a34a)' : r.ok === false ? 'var(--danger)' : 'var(--text-secondary)'}">${r.ok === true ? '정상' : r.ok === false ? '문제' : '참고'}</span><span><b>${r.title}</b> · ${r.text}</span></div>`
+    ).join('') + (busy ? '<div class="item-meta">확인하는 중…</div>' : '') + '</div>';
+  };
+  const add = (ok, title, text) => { rows.push({ ok, title, text }); draw(true); };
+  const cfg = cloudGetConfig();
+  add(null, '이 기기', appStandalone() ? '홈 화면 앱' : '브라우저');
+  if (!cfg) { add(false, '설정', '이 기기에는 동기화 설정이 없습니다. 다른 기기에서 <b>설정 복사</b> → 여기서 <b>설정 붙여넣기</b> 후 로그인하세요.'); draw(false); return; }
+  add(true, '설정', '프로젝트 ' + esc(cfg.projectId || '?'));
+  await cloudInit();
+  if (!cloudAuthKnown) await new Promise(r => setTimeout(r, 1500));
+  if (!fbUser) { add(false, '로그인', '로그아웃 상태입니다. 위의 <b>Google로 로그인</b>을 눌러 주세요.'); draw(false); return; }
+  add(true, '로그인', esc(fbUser.email || fbUser.uid) + ' (두 기기가 같은 계정이어야 합니다)');
+  if (navigator.onLine === false) { add(false, '인터넷', '인터넷에 연결되어 있지 않습니다.'); draw(false); return; }
+  // 클라우드에 시험 글을 쓰고 서버에서 다시 읽는다
+  const ref = cloudUserDoc().collection('_check').doc('ping');
+  const stamp = new Date().toISOString();
+  try {
+    await Promise.race([ref.set({ at: stamp }), new Promise((_, rej) => setTimeout(() => rej({ code: 'deadline-exceeded' }), 12000))]);
+    const got = await ref.get({ source: 'server' });
+    if (!got.exists || (got.data() || {}).at !== stamp) throw { code: 'mismatch', message: '쓴 내용을 다시 읽지 못했습니다' };
+    add(true, '클라우드 쓰기·읽기', '정상입니다.');
+    cloudNoteOk();
+  } catch (e) {
+    cloudNoteError(e);
+    const denied = cloudErrText(e) === 'Firebase 규칙이 막고 있습니다';
+    add(false, '클라우드 쓰기·읽기', esc(cloudErrText(e)) + (denied
+      ? '. Firebase 콘솔 › Firestore Database › <b>규칙</b> 탭에 아래 "Firebase 설정"의 규칙을 넣고 <b>게시</b>를 눌러 주세요. 처음 만들 때 고른 "테스트 모드"는 30일이 지나면 막힙니다.'
+      : '.'));
+    draw(false); return;
+  }
+  // 기록 수 비교 (설교노트·일기·메모)
+  try {
+    const parts = [];
+    let onlyHere = 0;
+    for (const [store, name] of [['sermons', '설교노트'], ['diary', '일기'], ['memos', '메모·기록']]) {
+      const [local, snap] = await Promise.all([dbGetAll(store), cloudUserDoc().collection(store).get({ source: 'server' })]);
+      const cloudIds = new Set(); snap.forEach(d => cloudIds.add(d.id));
+      const here = local.filter(it => it.uuid && !cloudIds.has(it.uuid)).length;
+      onlyHere += here;
+      parts.push(`${name} 이 기기 ${local.length} · 클라우드 ${cloudIds.size}${here ? ` (이 기기에만 ${here})` : ''}`);
+    }
+    add(onlyHere ? null : true, '기록 수', parts.join('<br>'));
+    if (onlyHere) {
+      add(null, '맞추기', '이 기기에만 있는 기록을 지금 올립니다…');
+      await cloudPullAll();
+      rows[rows.length - 1] = { ok: true, title: '맞추기', text: '이 기기에만 있던 기록을 올리고, 클라우드의 기록을 받았습니다.' };
+    }
+  } catch (e) {
+    add(false, '기록 수', esc(cloudErrText(e)));
+  }
+  draw(false);
+  if (!editorOpen() && currentPage !== 'backup') renderPage();
+};
+
 function cloudStartListeners() {
   cloudStopListeners();
   if (!cloudEnabled()) return;
@@ -1341,7 +1423,7 @@ function cloudStartListeners() {
           }
           if (!editorOpen()) renderPage(); // 작성 중인 화면은 덮어쓰지 않는다
         } finally { suppressCloudPush = false; }
-      }, err => console.warn('listener err', store, err));
+      }, err => { console.warn('listener err', store, err); cloudNoteError(err); });
     cloudUnsubs.push(unsub);
   }
 }
@@ -3878,6 +3960,8 @@ async function renderDashboard() {
   const cloudCfg = cloudGetConfig();
   const needSetup = appStandalone() && !cloudCfg;             // 홈 화면 앱인데 동기화 설정이 없음
   const loggedOut = !!cloudCfg && cloudAuthKnown && !fbUser;  // 설정은 있는데 로그아웃 상태
+  const noSyncHere = !appStandalone() && !cloudCfg;           // 브라우저인데 동기화 설정이 없음
+  const syncErr = !!cloudCfg && fbUser ? cloudLastError() : null; // 로그인했는데 마지막 동기화가 실패함
   const spaceNote = !sp ? '돌아보기 · 기록 잔디 · 타임캡슐'
     : sp.due ? '미래의 나에게 쓴 편지가 도착했어요'
     : sp.look ? `${sp.look.label}의 기록이 있어요`
@@ -3895,6 +3979,14 @@ async function renderDashboard() {
       <div style="font-size:15px;font-weight:700;line-height:1.5">사파리에서 쓰던 기록이 안 보이나요?</div>
       <div class="hm-empty" style="margin-top:4px">홈 화면 앱은 사파리와 저장 공간이 따로입니다. 사파리로 이 앱을 열어 메뉴 &rsaquo; 백업/복원에서 <b>설정 복사</b>를 누른 뒤, 여기로 돌아와 아래 버튼을 누르세요.</div>
       <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="cloudPasteSetup()">설정 붙여넣기</button>
+    </div>` : ''}
+    ${noSyncHere ? `<div class="hm-card hm-link" onclick="navigateTo('backup')">
+      <div style="flex:1;min-width:0"><b>이 기기는 동기화가 꺼져 있어요</b><span class="hm-sub">다른 기기에서 쓴 기록이 여기에 보이지 않습니다. 눌러서 설정 붙여넣기 후 로그인하세요</span></div>
+      <span class="hm-arrow">&rsaquo;</span>
+    </div>` : ''}
+    ${syncErr ? `<div class="hm-card hm-link" onclick="navigateTo('backup')">
+      <div style="flex:1;min-width:0"><b>동기화가 막혀 있어요</b><span class="hm-sub">${esc(syncErr.text)} · 눌러서 동기화 점검을 해 보세요</span></div>
+      <span class="hm-arrow">&rsaquo;</span>
     </div>` : ''}
     ${loggedOut ? `<div class="hm-card hm-link" onclick="navigateTo('backup')">
       <div style="flex:1;min-width:0"><b>클라우드 로그아웃 상태예요</b><span class="hm-sub">로그인해야 다른 기기의 기록이 보이고, 여기서 쓴 기록도 안전하게 올라갑니다</span></div>
@@ -5034,6 +5126,15 @@ async function renderBackup() {
           : `<button class="btn btn-primary btn-sm" onclick="cloudSignIn()">&#128272; Google로 로그인</button>`}
       </div>
       <div id="cloud-status" style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">${signed ? ('로그인됨: ' + (fbUser.email || fbUser.uid)) : (cfg ? '설정 저장됨 · 로그아웃 상태' : '설정 없음')}</div>
+      ${(() => { const le = cfg ? cloudLastError() : null; return le ? `<div style="font-size:13px;color:var(--danger);margin:-6px 0 12px">마지막 동기화 실패: ${esc(le.text)} (${esc(le.at.slice(5, 16).replace('T', ' '))})</div>` : ''; })()}
+      <div style="margin:0 0 14px;padding:14px;background:var(--bg);border-radius:var(--radius-sm)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="font-size:14px;font-weight:700">동기화 점검</div>
+          <button class="btn btn-primary btn-sm" onclick="cloudCheck()">점검하기</button>
+        </div>
+        <p style="color:var(--text-secondary);font-size:12px;line-height:1.6;margin-top:6px">다른 기기의 기록이 안 보이면 <b>두 기기에서 각각</b> 눌러 보세요. 계정과 프로젝트가 같고 모두 '정상'이어야 서로 보입니다.</p>
+        <div id="cloud-check-out"></div>
+      </div>
       <div style="margin:4px 0 14px;padding:14px;background:var(--bg);border-radius:var(--radius-sm)">
         <div style="font-size:14px;font-weight:700;margin-bottom:6px">설정 옮기기</div>
         <p style="color:var(--text-secondary);font-size:12px;line-height:1.7;margin-bottom:10px">
