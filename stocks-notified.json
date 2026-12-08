@@ -21,6 +21,7 @@
 ".IXIC|20261130|macd|buy",
 ".IXIC|20261203|ma|buy",
 ".IXIC|20261204|move",
+".IXIC|20261208|ma|sell",
 "000270|20261124|macd|buy",
 "000270|20261124|move",
 "000270|20261130|ma|buy",
@@ -194,12 +195,14 @@
 "NVDA.O|20261130|macd|buy",
 "NVDA.O|20261204|move",
 "NVDA.O|20261207|move",
+"NVDA.O|20261208|macd|sell",
 "SPCX.O|20261120|macd|sell",
 "SPCX.O|20261120|move",
 "SPCX.O|20261124|move",
 "SPCX.O|20261130|macd|buy",
 "SPCX.O|20261203|ma|buy",
 "SPCX.O|20261207|ma|sell",
+"SPCX.O|20261208|move",
 "TSLA.O|20261119|ma|sell",
 "TSLA.O|20261120|move",
 "TSLA.O|20261123|move",
@@ -207,6 +210,7 @@
 "TSLA.O|20261127|move",
 "TSLA.O|20261130|ma|buy",
 "TSLA.O|20261201|brk|buy",
-"TSLA.O|20261207|move"
+"TSLA.O|20261207|move",
+"TSLA.O|20261208|macd|sell"
 ]
 }
