@@ -214,6 +214,8 @@
 "TSLA.O|20261130|ma|buy",
 "TSLA.O|20261201|brk|buy",
 "TSLA.O|20261207|move",
-"TSLA.O|20261208|macd|sell"
+"TSLA.O|20261208|macd|sell",
+"TSLA.O|20261209|brk|sell",
+"TSLA.O|20261209|ma|sell"
 ]
 }
