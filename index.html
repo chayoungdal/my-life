@@ -11,6 +11,14 @@
     if (!(z >= 0.7 && z <= 1.5)) z = (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) ? 1 : 1.15;
     document.documentElement.style.setProperty('--ui-zoom', String(z));
   } catch (e) {}
+  // 화면 스타일 (색면 블록 · 기본)
+  try {
+    var t = localStorage.getItem('uiTheme') || 'block'; // 고른 적이 없으면 색면 블록
+    if (t === 'block') {
+      document.documentElement.setAttribute('data-theme', t);
+      document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">');
+    }
+  } catch (e) {}
 })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -799,10 +807,47 @@ body.se-unfrozen .se-frozen::before, body.se-unfrozen .se-topbar::before, body.s
 .wn-gl { font-size: 14px; line-height: 1.65; padding: 7px 0; border-top: 1px solid var(--border-light); }
 .ft-est { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 15px; line-height: 1.6; }
 .tab-item .tab-icon svg { width: 22px; height: 22px; display: block; }
+
 @media (min-width: 768px) {
   .hm-hello { font-size: 32px; }
   .hm-grid { grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 }
+
+/* ===== 화면 스타일 ===== */
+html[data-theme] body { font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; }
+html[data-theme] .card, html[data-theme] .stat-card, html[data-theme] .list-item { box-shadow: none; }
+
+/* --- 색면 블록: 카드마다 색 면 하나, 숫자는 크게 --- */
+html[data-theme="block"] {
+  --primary: #1F3D7A; --primary-light: #E3E8F2; --primary-dark: #162C59;
+  --accent: #E0962E; --accent-light: #FBEFD9;
+  --text: #1B1B1B; --text-secondary: #6E6C67;
+  --bg: #F4F3EF; --surface: #FFFFFF; --border: #E3E1DB; --border-light: #ECEAE4;
+  --shadow: none; --shadow-md: 0 6px 20px rgba(0,0,0,0.08); --radius: 18px; --radius-sm: 12px;
+}
+html[data-theme="block"] .hm-hello { font-size: 32px; font-weight: 900; letter-spacing: -1.2px; }
+html[data-theme="block"] .hm-card, html[data-theme="block"] .card { border: none; border-radius: 20px; }
+html[data-theme="block"] .hm-card.hm-nums {
+  background: #1F3D7A; color: #fff;
+  --text: #FFFFFF; --text-secondary: rgba(255,255,255,0.72); --primary: #F2B84B; --primary-light: rgba(255,255,255,0.14);
+  --border: rgba(255,255,255,0.25); --border-light: rgba(255,255,255,0.16); --bg: rgba(255,255,255,0.1); --surface: rgba(255,255,255,0.08);
+}
+html[data-theme="block"] .hm-grid > .hm-card:nth-child(2) {
+  background: #F2B84B; color: #3A2A05;
+  --text: #3A2A05; --text-secondary: rgba(58,42,5,0.7); --primary: #1F3D7A; --primary-light: rgba(255,255,255,0.35);
+  --border: rgba(58,42,5,0.2); --border-light: rgba(58,42,5,0.14); --bg: rgba(255,255,255,0.3); --surface: rgba(255,255,255,0.25);
+}
+html[data-theme="block"] .hm-card:has(.hm-chips) { background: #E9E6DF; --bg: rgba(255,255,255,0.6); --surface: #fff; --border-light: rgba(0,0,0,0.08); }
+html[data-theme="block"] #hm-fit .hm-card { background: #DCE7E1; --bg: rgba(255,255,255,0.55); --border-light: rgba(0,0,0,0.08); --primary: #2F6F5E; --primary-light: rgba(255,255,255,0.6); --text: #1E3B33; }
+html[data-theme="block"] .hm-nums b, html[data-theme="block"] .stat-value { font-weight: 900; }
+html[data-theme="block"] .hm-label { font-weight: 700; letter-spacing: 0; }
+html[data-theme="block"] .btn { border-radius: 999px; }
+html[data-theme="block"] .tab-bar { border-top: none; box-shadow: 0 -1px 0 #E3E1DB; }
+
+/* 메뉴의 스타일 고르기 */
+.drawer-theme { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 8px 8px; padding: 0 18px; }
+.drawer-theme button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.drawer-theme button.on { background: var(--text); border-color: var(--text); color: var(--surface); }
 </style>
 </head>
 <body>
@@ -839,6 +884,8 @@ body.se-unfrozen .se-frozen::before, body.se-unfrozen .se-topbar::before, body.s
   <button class="drawer-item" data-nav="bible"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></span> 성경 가져오기</button>
   <button class="drawer-item" data-nav="backup"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 9.5a4.5 4.5 0 0 1 .5 9z"/></svg></span> 백업/복원</button>
   <div class="drawer-section">화면</div>
+  <div class="drawer-zoom" style="padding-bottom:2px"><span>스타일</span></div>
+  <div class="drawer-theme" id="drawer-theme"></div>
   <div class="drawer-zoom">
     <span>글씨·아이콘 크기</span>
     <span class="dz-ctl">
@@ -6648,6 +6695,26 @@ function uiZoomLabel() {
   const el = document.getElementById('ui-zoom-label');
   if (el) el.textContent = Math.round(uiZoomNow() * 100) + '%';
 }
+// 화면 스타일: 색면 블록(처음 값) · 기본 (이 기기에만 저장)
+const UI_THEMES = [['block', '색면 블록'], ['', '기본']];
+function uiThemeNow() { return document.documentElement.getAttribute('data-theme') || ''; }
+function uiThemeDraw() {
+  const box = document.getElementById('drawer-theme'); if (!box) return;
+  const cur = uiThemeNow();
+  box.innerHTML = UI_THEMES.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" onclick="uiThemeSet('${k}')">${l}</button>`).join('');
+}
+window.uiThemeSet = function(t) {
+  if (t && !document.getElementById('font-noto-kr')) {
+    const l = document.createElement('link');
+    l.id = 'font-noto-kr'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap';
+    document.head.appendChild(l);
+  }
+  if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('uiTheme', t || 'default'); } catch (e) {}
+  uiThemeDraw();
+};
+uiThemeDraw();
 window.uiZoomStep = function(dir) {
   const cur = uiZoomNow();
   let i = 0;
