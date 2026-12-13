@@ -1059,6 +1059,12 @@ async function cloudInit() {
       fbAuth = firebase.auth();
       fbDb = firebase.firestore();
       try { await fbDb.enablePersistence({ synchronizeTabs: true }); } catch (e) { /* 다중 탭 등은 무시 */ }
+      // 구글로 넘어갔다가 돌아온 경우에만 결과를 확인한다 (돌아왔는데 로그아웃이면 그 이유를 남긴다)
+      let back = false; try { back = sessionStorage.getItem('cloudRedirect') === '1'; sessionStorage.removeItem('cloudRedirect'); } catch (x) {}
+      if (back) fbAuth.getRedirectResult().then(r => {
+        if (r && r.user) cloudLoginOk(r.user);
+        else cloudLoginFail({ code: 'redirect-lost', message: '구글에서 돌아왔지만 로그인이 이어지지 않았습니다. 브라우저가 로그인 정보를 막은 것으로 보입니다. 아래 OAuth 클라이언트 ID를 넣으면 다른 방식으로 로그인합니다' });
+      }).catch(e => cloudLoginFail(e));
       fbAuth.onAuthStateChanged(async (u) => {
         fbUser = u;
         cloudAuthKnown = true;
@@ -1082,59 +1088,77 @@ async function cloudInit() {
   return true;
 }
 
+function cloudLoginFail(e) {
+  console.warn('로그인 실패', e);
+  cloudNoteError(e);
+  const msg = cloudErrText(e);
+  cloudSetStatus('로그인 실패: ' + msg);
+  toast('로그인 실패: ' + msg);
+  if (currentPage === 'backup') renderBackup();
+}
+function cloudLoginOk(u) {
+  try { localStorage.removeItem('cloudLastError'); } catch (x) {}
+  toast('로그인했습니다' + (u && u.email ? ': ' + u.email : ''));
+}
 window.cloudSignIn = async function () {
-  const ok = await cloudInit();
-  if (!ok) { toast('먼저 Firebase 설정을 입력하세요'); return; }
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  const cfg = cloudGetConfig();
+  if (!cfg || !cfg.apiKey || typeof firebase === 'undefined') { toast(typeof firebase === 'undefined' ? 'Firebase를 불러오지 못했습니다. 인터넷 연결을 확인하고 앱을 다시 열어 주세요' : '먼저 Firebase 설정을 입력하세요'); return; }
+  const standalone = appStandalone();
   const clientId = cloudGetClientId();
-  // 홈화면 PWA에서는 GIS(구글 인앱 로그인)를 쓴다. 리디렉트가 Safari로 빠져나가서 세션이 끊기는 iOS 이슈를 우회.
-  if (standalone && clientId) {
-    openGisSignInModal(clientId);
+  // OAuth 클라이언트 ID가 있으면 홈 화면 앱이든 브라우저든 구글 로그인 창(GIS)을 쓴다.
+  // 요즘 사파리·크롬은 이 앱(github.io)과 Firebase 로그인 주소(firebaseapp.com)의 저장 공간을 나눠서,
+  // 리디렉트 방식은 '구글에서 고르고 돌아오면 그대로 로그아웃'이 되기 쉽다. GIS는 그 문제를 비켜 간다.
+  if (clientId) { cloudInit(); openGisSignInModal(clientId); return; }
+  if (standalone) {
+    toast('홈 화면 앱에서는 아래 "OAuth 클라이언트 ID"를 먼저 넣어야 로그인됩니다');
+    const d = [...document.querySelectorAll('#mainContent details')].find(x => x.textContent.includes('OAuth')); if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); }
     return;
   }
+  cloudSignInPopup();
+};
+// Firebase 기본 로그인 창. 버튼을 누른 바로 그 순간에 열어야 사파리가 팝업을 막지 않는다.
+window.cloudSignInPopup = async function () {
+  const m = document.getElementById('gsi-modal'); if (m) m.remove();
+  if (!fbAuth) { const ok = await cloudInit(); if (!ok) { toast('먼저 Firebase 설정을 입력하세요'); return; } }
   const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   try {
-    if (standalone) {
-      // PWA인데 OAuth 클라이언트 ID가 없으면 안내 후 중단
-      toast('홈화면 앱에서는 백업/동기화 → "OAuth 클라이언트 ID" 설정이 필요합니다');
-      return;
-    }
-    try {
-      await fbAuth.signInWithPopup(provider);
-    } catch (e) {
-      if (['auth/popup-blocked','auth/popup-closed-by-user','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code)) {
-        await fbAuth.signInWithRedirect(provider);
-      } else { throw e; }
-    }
+    const r = await fbAuth.signInWithPopup(provider);
+    cloudLoginOk(r && r.user);
   } catch (e) {
-    toast('로그인 실패: ' + e.message);
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return; // 사용자가 닫음
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+      try { sessionStorage.setItem('cloudRedirect', '1'); } catch (x) {}
+      try { await fbAuth.signInWithRedirect(provider); return; } catch (e2) { cloudLoginFail(e2); return; }
+    }
+    cloudLoginFail(e);
   }
 };
 
-let gisInited = false;
+let gisInited = '';
+function gisReady() { return typeof google !== 'undefined' && google.accounts && google.accounts.id; }
 function openGisSignInModal(clientId) {
-  if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) {
-    toast('Google 로그인 라이브러리 로드 중입니다. 2초 후 다시 눌러주세요.');
-    return;
-  }
-  if (!gisInited) {
+  if (gisReady() && gisInited !== clientId) {
     google.accounts.id.initialize({
       client_id: clientId,
       callback: async (resp) => {
         try {
           if (!resp || !resp.credential) return;
           const m = document.getElementById('gsi-modal'); if (m) m.remove();
+          cloudSetStatus('로그인하는 중...');
+          if (!fbAuth) { const ok = await cloudInit(); if (!ok) throw new Error('Firebase 설정을 불러오지 못했습니다'); }
           const cred = firebase.auth.GoogleAuthProvider.credential(resp.credential);
-          await fbAuth.signInWithCredential(cred);
+          const r = await fbAuth.signInWithCredential(cred);
+          cloudLoginOk(r && r.user);
         } catch (e) {
-          toast('로그인 실패: ' + e.message);
+          cloudLoginFail(e);
         }
       },
       auto_select: false,
       cancel_on_tap_outside: false,
       ux_mode: 'popup',
     });
-    gisInited = true;
+    gisInited = clientId;
   }
   const existing = document.getElementById('gsi-modal');
   if (existing) existing.remove();
@@ -1145,18 +1169,32 @@ function openGisSignInModal(clientId) {
     <div style="background:#fff;padding:28px 24px;border-radius:14px;max-width:360px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,0.25)">
       <h3 style="margin:0 0 10px;font-size:18px;color:#1A1A2E">Google 로그인</h3>
       <p style="margin:0 0 20px;color:#6B7280;font-size:13px;line-height:1.6">아래 버튼을 눌러 로그인하세요</p>
-      <div id="gsi-btn-container" style="display:flex;justify-content:center;margin-bottom:14px;min-height:44px"></div>
-      <button type="button" onclick="document.getElementById('gsi-modal').remove()" style="padding:9px 24px;border:1px solid #E5E7EB;background:#F8F9FC;border-radius:8px;cursor:pointer;font-size:14px;color:#1A1A2E">취소</button>
+      <div id="gsi-btn-container" style="display:flex;justify-content:center;align-items:center;margin-bottom:14px;min-height:44px;color:#6B7280;font-size:13px">구글 로그인 버튼을 불러오는 중...</div>
+      <p style="margin:0 0 14px;color:#9CA3AF;font-size:11px;line-height:1.6;text-align:left">구글 창에 'origin', '허용되지 않음' 오류가 뜨면 Google Cloud의 OAuth 클라이언트 → 승인된 JavaScript 출처에 <b>https://chayoungdal.github.io</b> 를 넣어야 합니다.</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button type="button" onclick="document.getElementById('gsi-modal').remove()" style="padding:9px 24px;border:1px solid #E5E7EB;background:#F8F9FC;border-radius:8px;cursor:pointer;font-size:14px;color:#1A1A2E">취소</button>
+        ${appStandalone() ? '' : `<button type="button" onclick="cloudSignInPopup()" style="padding:9px 14px;border:1px solid #E5E7EB;background:#fff;border-radius:8px;cursor:pointer;font-size:13px;color:#4C6EF5">다른 방법으로 로그인</button>`}
+      </div>
     </div>`;
   document.body.appendChild(modal);
-  try {
-    google.accounts.id.renderButton(
-      document.getElementById('gsi-btn-container'),
-      { theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'rectangular', width: 280 }
-    );
-  } catch (e) {
-    toast('로그인 버튼 생성 실패: ' + e.message);
-  }
+  // 구글 로그인 도구가 아직 안 왔으면 최대 8초 기다렸다가 버튼을 띄운다
+  const started = Date.now();
+  (function draw() {
+    const box = document.getElementById('gsi-btn-container');
+    if (!box) return; // 창을 닫음
+    if (!gisReady()) {
+      if (Date.now() - started < 8000) { setTimeout(draw, 250); return; }
+      box.innerHTML = '구글 로그인 도구를 불러오지 못했습니다.<br>인터넷 연결을 확인하고 앱을 껐다 켠 뒤 다시 해 주세요.';
+      return;
+    }
+    if (gisInited !== clientId) { openGisSignInModal(clientId); return; } // 준비(initialize) 후 다시 그린다
+    box.textContent = '';
+    try {
+      google.accounts.id.renderButton(box, { theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'rectangular', width: 280 });
+    } catch (e) {
+      box.textContent = '로그인 버튼을 만들지 못했습니다: ' + e.message;
+    }
+  })();
 }
 window.cloudSignOut = async function () {
   if (fbAuth) await fbAuth.signOut();
@@ -1182,6 +1220,19 @@ window.cloudSaveConfig = async function () {
 // --- 동기화 실패 기록: 콘솔에만 남던 오류를 화면에서 볼 수 있게 기기에 적어 둔다 ---
 function cloudErrText(e) {
   const c = (e && e.code) || '';
+  const AUTH = {
+    'auth/unauthorized-domain': 'Firebase가 이 주소를 허용하지 않습니다 (Authentication → 설정 → 승인된 도메인에 chayoungdal.github.io 추가)',
+    'auth/operation-not-allowed': 'Firebase에서 Google 로그인이 꺼져 있습니다 (Authentication → 로그인 방법에서 Google 사용)',
+    'auth/invalid-credential': '구글 로그인 정보가 맞지 않습니다. OAuth 클라이언트 ID가 이 Firebase 프로젝트의 것인지 확인하세요',
+    'auth/network-request-failed': '인터넷 연결이 불안정합니다',
+    'auth/popup-blocked': '로그인 창이 막혔습니다. 다시 눌러 주세요',
+    'auth/web-storage-unsupported': '이 브라우저 설정이 로그인 정보를 저장하지 못하게 막고 있습니다',
+    'auth/user-disabled': '이 구글 계정은 Firebase에서 사용 중지되어 있습니다',
+    'auth/too-many-requests': '시도가 너무 많았습니다. 잠시 뒤에 다시 해 주세요',
+    'auth/invalid-api-key': 'Firebase 설정(apiKey)이 잘못되었습니다. 설정을 다시 붙여넣으세요',
+  };
+  if (AUTH[c]) return AUTH[c];
+  if (c === 'redirect-lost') return e.message;
   if (c === 'permission-denied' || /permission|insufficient/i.test((e && e.message) || '')) return 'Firebase 규칙이 막고 있습니다';
   if (c === 'unavailable' || c === 'deadline-exceeded') return '인터넷 연결이 불안정합니다';
   if (c === 'unauthenticated') return '로그인이 풀렸습니다';
@@ -5537,7 +5588,7 @@ async function renderBackup() {
           : `<button class="btn btn-primary btn-sm" onclick="cloudSignIn()">&#128272; Google로 로그인</button>`}
       </div>
       <div id="cloud-status" style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">${signed ? ('로그인됨: ' + (fbUser.email || fbUser.uid)) : (cfg ? '설정 저장됨 · 로그아웃 상태' : '설정 없음')}</div>
-      ${(() => { const le = cfg ? cloudLastError() : null; return le ? `<div style="font-size:13px;color:var(--danger);margin:-6px 0 12px">마지막 동기화 실패: ${esc(le.text)} (${esc(le.at.slice(5, 16).replace('T', ' '))})</div>` : ''; })()}
+      ${(() => { const le = cfg ? cloudLastError() : null; return le ? `<div style="font-size:13px;color:var(--danger);margin:-6px 0 12px">마지막 로그인·동기화 실패: ${esc(le.text)} (${esc(le.at.slice(5, 16).replace('T', ' '))})</div>` : ''; })()}
       <div style="margin:0 0 14px;padding:14px;background:var(--bg);border-radius:var(--radius-sm)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div style="font-size:14px;font-weight:700">동기화 점검</div>
