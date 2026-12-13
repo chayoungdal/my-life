@@ -882,6 +882,22 @@ html[data-theme="block"] .se-page { background-image: repeating-linear-gradient(
 .main:has(> .se-frozen), .main:has(> .sn-item), .main:has(> .hm-head) { max-width: 1400px; }
 @media (min-width: 768px) { .main:has(> .se-frozen), .main:has(> .sn-item), .main:has(> .hm-head) { padding-left: 20px; padding-right: 20px; } }
 @media (max-width: 767px) { .main:has(> .se-frozen) { padding-left: 12px; padding-right: 12px; } }
+
+/* 이번 주 적용 한 가지 */
+.se-apply { margin-top: 18px; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 14px 16px; }
+.se-apply label { display: block; font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+.se-apply-sub { font-size: 13px; color: var(--text-secondary); margin-top: 6px; line-height: 1.5; }
+.sn-apply { font-size: 13px; color: var(--text); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-apply b { color: var(--primary); font-weight: 700; margin-left: 4px; }
+.ap-card { background: var(--accent-light); border-color: transparent; }
+.ap-text { font-size: 19px; font-weight: 800; line-height: 1.45; letter-spacing: -0.3px; word-break: keep-all; overflow-wrap: anywhere; }
+.ap-from { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+.ap-q { font-size: 13px; font-weight: 700; color: var(--text-secondary); margin: 14px 0 8px; }
+.ap-check { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ap-check button { border: none; border-radius: 12px; background: rgba(255,255,255,0.7); color: var(--text); padding: 11px 4px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.ap-check button.on { background: var(--primary); color: #fff; }
+html[data-theme="block"] .se-apply { border: none; border-radius: 18px; }
+html[data-theme="block"] .ap-check button { border-radius: 999px; }
 </style>
 </head>
 <body>
@@ -4474,6 +4490,44 @@ window.fitFindSave = async function() {
   if (el) el.scrollIntoView({ block: 'start' });
 };
 
+// === 이번 주 적용 한 가지 (설교노트 → 홈) ===
+const AP_CHECK = {
+  yes: { label: '지켰어요', short: '✓ 지킴', ic: '&#128578;' },
+  some: { label: '조금', short: '△ 조금', ic: '&#128528;' },
+  no: { label: '못 했어요', short: '✕ 못 함', ic: '&#128532;' },
+};
+async function homeApplyFill() {
+  const box = document.getElementById('hm-apply'); if (!box) return;
+  const now = new Date(), today = toLocalYMD(now);
+  const from = toLocalYMD(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+  const s = (await dbGetAll('sermons'))
+    .filter(x => (x.apply || '').trim() && x.date >= from && x.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.updated_at || '').localeCompare(a.updated_at || ''))[0];
+  if (!s || currentPage !== 'dashboard') { box.innerHTML = ''; return; }
+  const [, m, d] = s.date.split('-').map(Number);
+  const ck = s.apply_check;
+  box.innerHTML = `<div class="hm-card ap-card">
+    <div class="hm-top"><span class="hm-label">&#127793; 이번 주 적용 한 가지</span><button class="hm-more" onclick="homeApplyOpen(${s.id})">설교 보기 &rsaquo;</button></div>
+    <div class="ap-text">${esc(s.apply)}</div>
+    <div class="ap-from">${m}/${d} · ${esc(s.title || '')}${s.reference ? ' · ' + esc(s.reference) : ''}</div>
+    <div class="ap-q">${ck ? '이번 주 돌아보기' : '이번 주 어땠나요?'}</div>
+    <div class="ap-check">${Object.entries(AP_CHECK).map(([k, v]) =>
+      `<button class="${ck === k ? 'on' : ''}" onclick="homeApplySet(${s.id}, '${k}')">${v.ic} ${v.label}</button>`).join('')}</div>
+  </div>`;
+}
+window.homeApplySet = async function(id, v) {
+  const rec = await dbGet('sermons', id); if (!rec) return;
+  rec.apply_check = rec.apply_check === v ? '' : v; // 같은 것을 다시 누르면 지운다
+  rec.apply_checked_at = rec.apply_check ? new Date().toISOString() : '';
+  await dbPut('sermons', rec);
+  if (rec.apply_check === 'yes') toast('잘하셨어요! 한 주 동안 수고 많으셨습니다');
+  homeApplyFill();
+};
+window.homeApplyOpen = async function(id) {
+  navigateTo('sermons');
+  await openSermonEditor(id);
+};
+
 // === DASHBOARD (홈: 단색 · 단순) ===
 window.homeSchedToggle = async function(id) {
   await schedToggle(id, toLocalYMD(new Date()));
@@ -4491,6 +4545,7 @@ async function renderDashboard() {
   ]);
   if (currentPage !== 'dashboard') return; // 그 사이 다른 화면으로 이동함
   gcalMaybeRefresh();
+  setTimeout(homeApplyFill, 0); // '이번 주 적용 한 가지' 카드 (아래 화면을 그린 뒤 채운다)
   const schedules = allSchedules.concat(gcalEvents()).filter(s => coversDay(s, today)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   const plans = allPlans.filter(p => p.status === 'active');
   const scripture = scriptures[0];
@@ -4536,6 +4591,7 @@ async function renderDashboard() {
       <div style="flex:1;min-width:0"><b>클라우드 로그아웃 상태예요</b><span class="hm-sub">로그인해야 다른 기기의 기록이 보이고, 여기서 쓴 기록도 안전하게 올라갑니다</span></div>
       <span class="hm-arrow">&rsaquo;</span>
     </div>` : ''}
+    <div id="hm-apply"></div>
     <div class="hm-word" id="hm-word">${dailyWordHTML()}</div>
     <div id="hm-brief">${briefCardHTML()}</div>
     <div id="hm-stocks">${stockHomeHTML()}</div>
@@ -5812,6 +5868,7 @@ async function renderSermons() {
             <span>${pages.length}쪽</span>
           </div>
           ${preview ? `<div class="sn-prev">${esc(preview)}</div>` : ''}
+          ${s.apply ? `<div class="sn-apply">&#127793; ${esc(s.apply)}${s.apply_check ? ` <b>${AP_CHECK[s.apply_check] ? AP_CHECK[s.apply_check].short : ''}</b>` : ''}</div>` : ''}
         </div>
         <button class="sn-del" aria-label="지우기" onclick="event.stopPropagation();deleteItem('sermons', ${s.id})">&#128465;</button>
       </div>`;
@@ -6005,6 +6062,7 @@ window.openSermonEditor = async function(id) {
   SE = {
     id, date: item.date || currentDate, title: item.title || '', preacher: item.preacher || '',
     reference: item.reference || '', pages: parsePages(item.content),
+    apply: item.apply || '', apply_check: item.apply_check || '', apply_checked_at: item.apply_checked_at || '',
     cur: 0, pen: false, erase: false, color: SE_COLORS[0],
   };
   seInfoOpen = !item.title; // 새 노트는 입력칸을 펼쳐서 연다
@@ -6088,6 +6146,11 @@ function renderSermonEditor() {
       <button class="btn-icon" onclick="sePage(1)">&rarr;</button>
       <button class="btn btn-sm btn-secondary" onclick="seAddPage()">+ 페이지</button>
       ${SE.pages.length > 1 ? `<button class="btn btn-sm btn-secondary" onclick="seDeletePage()" style="color:var(--danger)">페이지 삭제</button>` : ''}
+    </div>
+    <div class="se-apply">
+      <label for="se-apply">&#127793; 이번 주 적용 한 가지</label>
+      <input class="form-input" id="se-apply" maxlength="200" placeholder="예: 매일 아침 시편 23편을 한 번 읽기" value="${esc(SE.apply || '')}">
+      <div class="se-apply-sub">적어 두면 설교 날부터 일주일 동안 홈 화면에 보이고, 주말에 지켰는지 돌아볼 수 있어요</div>
     </div>`;
   setupSermonCanvas();
   seBandFill();
@@ -6095,7 +6158,7 @@ function renderSermonEditor() {
     const el = $('#' + id); if (el) { el.addEventListener('input', seBandFill); el.addEventListener('change', seBandFill); }
   });
   seApplyPin();
-  ['se-title', 'se-date', 'se-preacher', 'se-text', 'f-ref'].forEach(id => {
+  ['se-title', 'se-date', 'se-preacher', 'se-text', 'f-ref', 'se-apply'].forEach(id => {
     const el = $('#' + id); if (el) el.addEventListener('input', seAutosave);
   });
   const st = $('#se-text');
@@ -6159,6 +6222,7 @@ function seCapture() {
   if ($('#se-date')) SE.date = $('#se-date').value;
   if ($('#se-preacher')) SE.preacher = $('#se-preacher').value;
   if ($('#f-ref')) SE.reference = $('#f-ref').value;
+  if ($('#se-apply')) SE.apply = $('#se-apply').value;
 }
 
 // 자동 저장 (작성 중 내용 손실 방지)
@@ -6178,13 +6242,14 @@ function seSaveNow(showToast) {
   return seSaveChain;
 }
 async function seWrite(se, showToast) {
-  const empty = !(se.title || '').trim() && !(se.reference || '').trim() && !(se.preacher || '').trim()
+  const empty = !(se.title || '').trim() && !(se.reference || '').trim() && !(se.preacher || '').trim() && !(se.apply || '').trim()
     && se.pages.every(p => !stripHTML(p.text || '').trim() && !p.drawing);
   if (!se.id && empty) return;
   const data = {
     date: se.date, title: se.title || '(제목 없음)',
     preacher: se.preacher, reference: se.reference,
     content: serializePages(se.pages),
+    apply: (se.apply || '').trim().slice(0, 200), apply_check: se.apply_check || '', apply_checked_at: se.apply_checked_at || '',
   };
   const setStatus = text => { const st = $('#se-status'); if (st && SE === se) st.textContent = text; };
   try {
