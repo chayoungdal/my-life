@@ -772,6 +772,14 @@ body.se-unfrozen .se-frozen::before, body.se-unfrozen .se-topbar::before, body.s
 /* 와인 노트 */
 .wn-row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border-light); cursor: pointer; }
 .wn-dot { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--bg); }
+.wn-img { flex: 0 0 auto; width: 44px; height: 60px; border-radius: 10px; object-fit: cover; background: var(--bg); display: block; }
+.wn-dot.big { width: 44px; height: 60px; font-size: 22px; }
+.wn-photo { display: flex; gap: 14px; align-items: center; margin: 4px 0 6px; }
+.wn-photo img { width: 110px; height: 150px; border-radius: 14px; object-fit: cover; background: var(--bg); cursor: zoom-in; flex: 0 0 auto; }
+.wn-photo .wn-ph-empty { width: 110px; height: 150px; border-radius: 14px; border: 1.5px dashed var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; color: var(--text-secondary); cursor: pointer; flex: 0 0 auto; }
+.wn-photo .wn-ph-empty span { font-size: 26px; }
+.wn-zoom { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; }
+.wn-zoom img { max-width: 92vw; max-height: 88vh; border-radius: 12px; }
 .wn-name { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .wn-sweet { letter-spacing: 1px; font-size: 11px; color: var(--primary); white-space: nowrap; }
 .wn-sweet i { font-style: normal; color: var(--border); }
@@ -3754,12 +3762,59 @@ function wineRowHTML(x) {
     : st === 'opened' ? (x.opened_date ? wineMD(x.opened_date) + ' 열음' : '연 날 미입력')
     : (x.buy_date ? wineMD(x.buy_date) + ' 삼' : '');
   return `<div class="wn-row" onclick="wineShow(${x.id})">
-    <div class="wn-dot">${t.ic}</div>
+    ${wineThumbHTML(x)}
     <div style="flex:1;min-width:0"><div class="wn-name">${esc(x.name)}${x.vintage ? ' ' + esc(x.vintage) : ''}${st === 'opened' ? '<span class="wn-tag open">열림</span>' : ''}</div>
       <div class="item-meta">${esc(t.name)}${x.country ? ' · ' + esc(x.country) : ''}${x.abv ? ' · ' + esc(String(x.abv).replace(/ \(.*\)$/, '')) : ''}</div>
       ${when || x.rating ? `<div class="item-meta">${when}${when && x.rating ? ' · ' : ''}${x.rating ? '<span style="color:#F2A900">' + '★'.repeat(x.rating) + '</span>' : ''}</div>` : ''}</div>
     ${wineSweetHTML(x.sweet)}</div>`;
 }
+// 병 사진: 긴 쪽 480px JPEG로 줄여 기록 안에 넣는다 (30~60KB, 기기 사이 동기화·백업에 그대로 실린다)
+function wineThumbHTML(x) {
+  return x.photo ? `<img class="wn-img" src="${x.photo}" alt="">` : `<div class="wn-dot big">${wineType(x.type).ic}</div>`;
+}
+async function wineShrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('사진을 열 수 없습니다')); i.src = url; });
+    const max = 480, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.72);
+  } finally { URL.revokeObjectURL(url); }
+}
+// 사진 고르기 창: 아이패드·폰에서는 '사진 찍기'와 '사진 보관함'이 함께 뜬다
+function winePickFile() {
+  return new Promise(res => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.style.display = 'none';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); res(f || null); };
+    document.body.appendChild(inp);
+    inp.click();
+  });
+}
+window.winePhoto = async function(id) {
+  const f = await winePickFile(); if (!f) return;
+  try {
+    const photo = await wineShrink(f);
+    await wineUpdate(id, { photo });
+    toast('사진을 넣었습니다');
+    wineReshow(id);
+  } catch (e) { toast(e.message || '사진을 넣지 못했습니다'); }
+};
+window.winePhotoDel = async function(id) {
+  if (!confirm('이 와인의 사진을 뺄까요?')) return;
+  await wineUpdate(id, { photo: '' });
+  wineReshow(id);
+};
+window.wineZoom = function(src) {
+  const d = document.createElement('div');
+  d.className = 'wn-zoom';
+  d.innerHTML = `<img src="${src}" alt="">`;
+  d.onclick = () => d.remove();
+  document.body.appendChild(d);
+};
 function wineType(id) { return WINE_TYPES.find(t => t.id === id) || WINE_TYPES[2]; }
 function wineSweetHTML(n) { n = Math.max(0, Math.min(5, n | 0)); return `<span class="wn-sweet" title="당도 ${n}/5">${'●'.repeat(n)}<i>${'●'.repeat(5 - n)}</i></span>`; }
 function wineDaysSince(ymd) { return Math.round((new Date(toLocalYMD(new Date()) + 'T00:00:00') - new Date(ymd + 'T00:00:00')) / 86400000); }
@@ -3854,7 +3909,14 @@ window.wineShow = function(id) {
   showModal(`
     <div class="modal-header"><span class="modal-title">${t.ic} ${esc(x.name)}</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
     <div style="max-height:64vh;overflow-y:auto">
-      ${x.name_en ? `<div class="item-meta">${esc(x.name_en)}</div>` : ''}
+      <div class="wn-photo">
+        ${x.photo ? `<img src="${x.photo}" alt="" onclick="wineZoom(this.src)">` : `<div class="wn-ph-empty" onclick="winePhoto(${x.id})"><span>&#128247;</span>병 사진 넣기</div>`}
+        <div style="min-width:0">
+          ${x.name_en ? `<div class="item-meta" style="margin-bottom:8px;overflow-wrap:anywhere">${esc(x.name_en)}</div>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="winePhoto(${x.id})">${x.photo ? '사진 바꾸기' : '&#128247; 사진 넣기'}</button>
+          ${x.photo ? `<button class="hm-more" style="display:block;margin-top:8px" onclick="winePhotoDel(${x.id})">사진 빼기</button>` : '<div class="item-meta" style="margin-top:8px;line-height:1.5">병을 찍어 두면 목록에서 사진으로 바로 찾을 수 있어요.</div>'}
+        </div>
+      </div>
       <div class="wn-kv">${kv.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div>
       ${sec('맛과 향', x.taste)}${sec('어울리는 음식', x.food)}${sec('보관', x.keep)}${sec('알아 두면 좋은 것', x.about)}${sec('메모', x.note)}
       <div class="wn-sec"><h4>상태와 날짜</h4><div class="ft-chips">${Object.keys(WINE_STATUS).map(k => `<button class="ft-chip${st === k ? ' on' : ''}" onclick="wineSetStatus(${x.id}, '${k}')">${WINE_STATUS[k]}</button>`).join('')}</div>
@@ -3921,12 +3983,13 @@ window.wineDel = async function(id) {
 };
 window.wineEdit = function(id) {
   const x = id ? wineAll.find(w => w.id === id) : null;
-  WN = { id: x ? x.id : null, type: x ? x.type : 'red', sweet: x ? (x.sweet || 3) : 3 };
+  WN = { id: x ? x.id : null, type: x ? x.type : 'red', sweet: x ? (x.sweet || 3) : 3, photo: x ? (x.photo || '') : '' };
   const f = (key, label, ph, extra) => `<div class="form-group"><label class="form-label">${label}</label><input class="form-input" id="wn-${key}" value="${esc(x && x[key] != null ? String(x[key]) : '')}" placeholder="${ph}" ${extra || ''}></div>`;
   const ta = (key, label, ph) => `<div class="form-group"><label class="form-label">${label}</label><textarea class="form-input" id="wn-${key}" rows="2" placeholder="${ph}">${esc(x && x[key] || '')}</textarea></div>`;
   showModal(`
     <div class="modal-header"><span class="modal-title">${x ? '와인 고치기' : '와인 더하기'}</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
     <div style="max-height:62vh;overflow-y:auto">
+      <div class="wn-photo" id="wn-photo-box">${wineEditPhotoHTML()}</div>
       ${f('name', '이름 (필수)', '예: 잘레오 세미둘세')}
       <label class="form-label">종류</label>
       <div class="ft-chips" id="wn-types">${WINE_TYPES.map(t => `<button class="ft-chip${WN.type === t.id ? ' on' : ''}" data-v="${t.id}" onclick="winePick('type', '${t.id}')">${t.ic} ${esc(t.name)}</button>`).join('')}</div>
@@ -3942,6 +4005,19 @@ window.wineEdit = function(id) {
     </div>
     <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="wineSave()">저장</button></div>`);
 };
+function wineEditPhotoHTML() {
+  return WN && WN.photo ? `<img src="${WN.photo}" alt="" onclick="wineZoom(this.src)"><div><button class="btn btn-secondary btn-sm" onclick="wineEditPhoto()">사진 바꾸기</button><button class="hm-more" style="display:block;margin-top:8px" onclick="wineEditPhoto(true)">사진 빼기</button></div>`
+    : `<div class="wn-ph-empty" onclick="wineEditPhoto()"><span>&#128247;</span>병 사진 넣기</div><div class="item-meta" style="line-height:1.5">병을 찍어 두면 목록에서 사진으로 바로 찾을 수 있어요.</div>`;
+}
+window.wineEditPhoto = async function(remove) {
+  if (!WN) return;
+  if (remove) WN.photo = '';
+  else {
+    const f = await winePickFile(); if (!f || !WN) return;
+    try { WN.photo = await wineShrink(f); } catch (e) { toast(e.message || '사진을 넣지 못했습니다'); return; }
+  }
+  const box = $('#wn-photo-box'); if (box) box.innerHTML = wineEditPhotoHTML();
+};
 window.winePick = function(key, v) {
   if (!WN) return;
   WN[key] = v;
@@ -3955,7 +4031,7 @@ window.wineSave = async function() {
   if (!name) { toast('이름을 적어 주세요'); return; }
   const price = parseInt(val('price').replace(/[^\d]/g, ''), 10);
   const data = { name: name.slice(0, 80), type: WN.type, sweet: WN.sweet, country: val('country').slice(0, 30), abv: val('abv').slice(0, 30), vintage: val('vintage').slice(0, 10),
-    grape: val('grape').slice(0, 40), shop: val('shop').slice(0, 40), price: price > 0 ? price : null, buy_date: val('buy_date'), taste: val('taste').slice(0, 400), note: val('note').slice(0, 400) };
+    grape: val('grape').slice(0, 40), shop: val('shop').slice(0, 40), price: price > 0 ? price : null, buy_date: val('buy_date'), taste: val('taste').slice(0, 400), note: val('note').slice(0, 400), photo: WN.photo || '' };
   if (WN.id) await wineUpdate(WN.id, data);
   else await dbAdd('memos', Object.assign({ kind: 'wine', title: '와인', content: '', status: 'have' }, data));
   const id = WN.id; WN = null;
