@@ -848,6 +848,40 @@ html[data-theme="block"] .tab-bar { border-top: none; box-shadow: 0 -1px 0 #E3E1
 .drawer-theme { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 8px 8px; padding: 0 18px; }
 .drawer-theme button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .drawer-theme button.on { background: var(--text); border-color: var(--text); color: var(--surface); }
+
+/* 설교노트 공책형 */
+.sn-item { display: flex; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; cursor: pointer; }
+.sn-date { flex: 0 0 58px; height: 64px; border-radius: 12px; background: var(--primary); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sn-date b { font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -0.5px; }
+.sn-date small { font-size: 12px; opacity: 0.85; margin-top: 4px; white-space: nowrap; }
+.sn-date.alt { background: var(--accent-light); color: var(--text); }
+.sn-body { flex: 1; min-width: 0; }
+.sn-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 13px; color: var(--text-secondary); }
+.sn-ref { background: var(--primary-light); color: var(--primary); border-radius: 999px; padding: 1px 9px; font-weight: 600; }
+.sn-prev { font-size: 14px; color: var(--text-secondary); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-del { flex-shrink: 0; background: none; border: none; font-size: 17px; padding: 8px; cursor: pointer; opacity: 0.5; }
+.se-band { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: none; border-radius: var(--radius); background: var(--primary); color: #fff; padding: 12px 16px; margin-bottom: 8px; cursor: pointer; font-family: inherit; }
+.se-band-main { flex: 1; min-width: 0; }
+.se-band b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.se-band small { display: block; font-size: 13px; opacity: 0.8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.se-band-act { flex-shrink: 0; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.18); border-radius: 999px; padding: 6px 12px; }
+.se-info { display: none; }
+.se-info.open { display: block; }
+.se-frozen .se-band { padding: 8px 14px; margin-bottom: 6px; }
+.se-frozen .se-band b { font-size: 16px; }
+html[data-theme="block"] .sn-item { border: none; border-radius: 18px; }
+html[data-theme="block"] .sn-date.alt { background: #F2B84B; color: #3A2A05; }
+html[data-theme="block"] .se-band { border-radius: 18px; }
+html[data-theme="block"] .se-toolbar { border: none; border-radius: 16px; }
+html[data-theme="block"] .se-tool, html[data-theme="block"] .se-pin-btn { border-radius: 999px; }
+html[data-theme="block"] .se-page-wrap { border: none; border-radius: 18px; }
+html[data-theme="block"] .se-page { background-image: repeating-linear-gradient(#fff, #fff 33px, #E6E3DC 34px); }
+
+/* 설교노트는 가로로 넓게 */
+.main:has(> .se-frozen), .main:has(> .sn-item) { max-width: 1400px; }
+@media (min-width: 768px) { .main:has(> .se-frozen), .main:has(> .sn-item) { padding-left: 20px; padding-right: 20px; } }
+@media (max-width: 767px) { .main:has(> .se-frozen) { padding-left: 12px; padding-right: 12px; } }
 </style>
 </head>
 <body>
@@ -1632,6 +1666,7 @@ window.updateRef = function() {
   if (ch) ref += ' ' + ch;
   if (ch && vs) ref += ':' + vs;
   if ($('#f-ref')) $('#f-ref').value = ref;
+  if (document.getElementById('se-band')) seBandFill();
 };
 
 window.openBible = function() {
@@ -5762,21 +5797,23 @@ async function renderSermons() {
       <button class="btn btn-primary" onclick="openSermonEditor(0)">+ 추가</button>
     </div>
     <div id="se-dedupe"></div>
-    ${items.length ? items.map(s => {
+    ${items.length ? items.map((s, i) => {
       const pages = parsePages(s.content);
       const preview = stripHTML(pages.map(p => p.text || '').join(' ')).trim();
-      return `<div class="card" style="cursor:pointer" onclick="openSermonEditor(${s.id})">
-        <div style="display:flex;justify-content:space-between;align-items:start">
-          <div style="flex:1;min-width:0">
-            <div style="font-size:16px;font-weight:700">${esc(s.title)}</div>
-            <div class="item-meta" style="margin-top:4px">
-              ${formatDate(s.date)}${s.preacher ? ' · ' + esc(s.preacher) : ''}
-              ${s.reference ? ` · <span class="tag tag-primary">${esc(s.reference)}</span>` : ''} · ${pages.length}페이지
-            </div>
-            ${preview ? `<p style="margin-top:10px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(preview)}</p>` : ''}
+      const [yy, mm, dd] = (s.date || '').split('-').map(Number);
+      const thisYear = yy === new Date().getFullYear();
+      return `<div class="sn-item" onclick="openSermonEditor(${s.id})">
+        <div class="sn-date ${i % 2 ? 'alt' : ''}"><b>${dd || '?'}</b><small>${yy && !thisYear ? String(yy).slice(2) + '년 ' : ''}${mm || ''}월</small></div>
+        <div class="sn-body">
+          <div class="sn-title">${esc(s.title || '(제목 없음)')}</div>
+          <div class="sn-meta">
+            ${s.reference ? `<span class="sn-ref">${esc(s.reference)}</span>` : ''}
+            ${s.preacher ? `<span>${esc(s.preacher)}</span>` : ''}
+            <span>${pages.length}쪽</span>
           </div>
-          <button class="btn-icon" style="margin-left:8px" onclick="event.stopPropagation();deleteItem('sermons', ${s.id})">&#128465;</button>
+          ${preview ? `<div class="sn-prev">${esc(preview)}</div>` : ''}
         </div>
+        <button class="sn-del" aria-label="지우기" onclick="event.stopPropagation();deleteItem('sermons', ${s.id})">&#128465;</button>
       </div>`;
     }).join('') : '<div class="empty-state"><div class="icon">&#127908;</div><div class="message">설교노트가 없습니다.<br>말씀을 기록하세요.</div></div>'}`;
   seDedupeBanner();
@@ -5970,7 +6007,27 @@ window.openSermonEditor = async function(id) {
     reference: item.reference || '', pages: parsePages(item.content),
     cur: 0, pen: false, erase: false, color: SE_COLORS[0],
   };
+  seInfoOpen = !item.title; // 새 노트는 입력칸을 펼쳐서 연다
   renderSermonEditor();
+};
+
+// 정보 띠: 제목 · 날짜 · 설교자 · 본문을 한 줄로 보여 주고, 누르면 입력칸을 펼치거나 접는다
+let seInfoOpen = false;
+function seBandFill() {
+  const v = id => (document.getElementById(id)?.value || '').trim();
+  const t = document.getElementById('se-band-title'); if (!t) return;
+  t.textContent = v('se-title') || '제목 없는 설교';
+  const d = v('se-date').split('-');
+  const sub = [d.length === 3 ? `${+d[1]}/${+d[2]}` : '', v('se-preacher'), v('f-ref')].filter(Boolean).join(' · ');
+  document.getElementById('se-band-sub').textContent = sub || '날짜·본문 넣기';
+  document.getElementById('se-band-act').textContent = seInfoOpen ? '접기 ▴' : '고치기 ▾';
+}
+window.seInfoToggle = function() {
+  seInfoOpen = !seInfoOpen;
+  document.getElementById('se-info')?.classList.toggle('open', seInfoOpen);
+  seBandFill();
+  seApplyPin();
+  if (seInfoOpen) setTimeout(() => document.getElementById('se-title')?.focus({ preventScroll: true }), 50);
 };
 
 function renderSermonEditor() {
@@ -5985,6 +6042,11 @@ function renderSermonEditor() {
       <button class="se-pin-btn ${sePinOn() ? 'active' : ''}" id="se-pin-btn" onclick="seTogglePin()" title="상단바·툴바 고정" aria-pressed="${sePinOn()}">&#128204; 틀고정</button>
       <button class="btn btn-primary btn-sm" onclick="saveSermonEditor()">저장</button>
     </div>
+    <button type="button" class="se-band" id="se-band" onclick="seInfoToggle()">
+      <span class="se-band-main"><b id="se-band-title"></b><small id="se-band-sub"></small></span>
+      <span class="se-band-act" id="se-band-act"></span>
+    </button>
+    <div class="se-info ${seInfoOpen ? 'open' : ''}" id="se-info">
     <div class="se-meta">
       <input class="form-input" id="se-title" placeholder="설교 제목" value="${esc(SE.title)}">
       <input class="form-input" id="se-date" type="date" value="${SE.date}">
@@ -5997,6 +6059,7 @@ function renderSermonEditor() {
       <input class="form-input" id="f-ref" placeholder="본문 (예: 시편 1:1~2)" value="${esc(SE.reference)}">
       <button class="btn btn-sm btn-primary" onclick="sermonInsertVerse()">&#11015; 본문 자동입력</button>
       <button class="btn btn-sm btn-secondary" onclick="openBible()">&#128214; 성경찾기</button>
+    </div>
     </div>
     <div class="se-toolbar">
       <button class="se-tool active" id="tool-type" onclick="sePen(false)">&#9000; 타이핑</button>
@@ -6027,6 +6090,10 @@ function renderSermonEditor() {
       ${SE.pages.length > 1 ? `<button class="btn btn-sm btn-secondary" onclick="seDeletePage()" style="color:var(--danger)">페이지 삭제</button>` : ''}
     </div>`;
   setupSermonCanvas();
+  seBandFill();
+  ['se-title', 'se-date', 'se-preacher', 'f-ref'].forEach(id => {
+    const el = $('#' + id); if (el) { el.addEventListener('input', seBandFill); el.addEventListener('change', seBandFill); }
+  });
   seApplyPin();
   ['se-title', 'se-date', 'se-preacher', 'se-text', 'f-ref'].forEach(id => {
     const el = $('#' + id); if (el) el.addEventListener('input', seAutosave);
@@ -6053,7 +6120,12 @@ function setupSermonCanvas() {
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (page.drawing) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, W, H); img.src = page.drawing; }
+  if (page.drawing) {
+    const img = new Image();
+    // 높이를 기준으로 원래 폭을 구해, 더 넓은 종이에서는 늘리지 않고 원래 폭 그대로 그린다
+    img.onload = () => { const w = img.naturalHeight ? Math.min(W, img.naturalWidth * H / img.naturalHeight) : W; ctx.drawImage(img, 0, 0, w, H); };
+    img.src = page.drawing;
+  }
   canvas.style.pointerEvents = SE.pen ? 'auto' : 'none';
 
   let drawing = false, lx = 0, ly = 0;
