@@ -898,6 +898,62 @@ html[data-theme="block"] .se-page { background-image: repeating-linear-gradient(
 .ap-check button.on { background: var(--primary); color: #fff; }
 html[data-theme="block"] .se-apply { border: none; border-radius: 18px; }
 html[data-theme="block"] .ap-check button { border-radius: 999px; }
+
+/* 성경 1년 읽기 */
+.rp-hero { background: var(--primary); color: #fff; border-radius: var(--radius); padding: 20px 22px; margin-bottom: 14px; }
+.rp-hero-top { font-size: 13px; font-weight: 700; opacity: 0.8; }
+.rp-hero-ref { font-size: 26px; font-weight: 900; letter-spacing: -0.6px; line-height: 1.3; margin: 6px 0 8px; word-break: keep-all; }
+.rp-hero-sub { font-size: 14px; opacity: 0.85; line-height: 1.5; }
+.rp-hero-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.rp-hero-btns button { border: none; border-radius: 12px; padding: 13px 8px; font-size: 15px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.rp-b1 { background: rgba(255,255,255,0.16); color: #fff; }
+.rp-b2 { background: #fff; color: var(--primary); }
+.rp-prog-top { display: flex; align-items: baseline; justify-content: space-between; }
+.rp-prog-top b { font-size: 34px; font-weight: 900; letter-spacing: -1px; }
+.rp-prog-top b small { font-size: 16px; margin-left: 1px; }
+.rp-prog-top span { font-size: 14px; color: var(--text-secondary); font-weight: 600; }
+.rp-bar { height: 10px; border-radius: 999px; background: var(--border-light); overflow: hidden; margin: 10px 0 12px; }
+.rp-bar i { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+.rp-prog-sub { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+.rp-prog-sub b { color: var(--text); }
+.rp-blk { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-top: 6px; cursor: pointer; font-family: inherit; color: var(--text); text-align: left; }
+.rp-blk span { font-size: 15px; font-weight: 800; }
+.rp-blk small { flex: 1; font-size: 12px; color: var(--text-secondary); }
+.rp-blk b { font-size: 13px; color: var(--primary); }
+.rp-blk i { font-style: normal; font-size: 12px; color: var(--text-secondary); }
+.rp-rows { padding: 4px 2px 8px; }
+.rp-row { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--border-light); }
+.rp-row:last-child { border-bottom: none; }
+.rp-n { flex: 0 0 64px; font-size: 14px; font-weight: 800; }
+.rp-n small { display: block; font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+.rp-l { flex: 1; min-width: 0; font-size: 15px; cursor: pointer; }
+.rp-ck { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--border); background: var(--surface); color: #fff; font-size: 15px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.rp-row.done .rp-ck { background: var(--primary); border-color: var(--primary); }
+.rp-row.done .rp-l { color: var(--text-secondary); }
+.rp-row.cur { background: var(--primary-light); border-radius: 10px; }
+.rp-row.today .rp-n::after { content: '오늘'; display: inline-block; margin-top: 2px; font-size: 10px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 999px; padding: 1px 6px; }
+.rp-set { font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; justify-content: center; margin: 4px 0 20px; }
+.rp-reader { background: var(--surface); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
+.rp-rd-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--text-secondary); position: sticky; top: var(--safe-top); background: var(--surface); padding: 6px 0; z-index: 2; }
+.rp-clock { font-variant-numeric: tabular-nums; background: var(--bg); border-radius: 999px; padding: 3px 10px; color: var(--text); }
+.rp-clock.over { background: var(--primary); color: #fff; }
+.rp-text h3 { font-size: 19px; font-weight: 900; margin: 18px 0 8px; }
+.rp-text h3 small { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.rp-text p { font-size: 18px; line-height: 1.85; margin: 0 0 6px; word-break: keep-all; overflow-wrap: anywhere; }
+.rp-text p b { font-size: 12px; color: var(--primary); margin-right: 4px; vertical-align: 2px; }
+.rp-nobible { font-size: 15px; line-height: 1.7; color: var(--text-secondary); padding: 6px 0; }
+.rp-nobible b { color: var(--text); }
+.rp-done-btn { display: block; width: 100%; margin-top: 18px; border: none; border-radius: 14px; background: var(--primary); color: #fff; padding: 16px; font-size: 17px; font-weight: 900; cursor: pointer; font-family: inherit; }
+.rp-done-btn small { font-size: 13px; font-weight: 600; opacity: 0.8; margin-left: 4px; }
+.rp-home-ref { font-size: 21px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.35; word-break: keep-all; }
+.rp-home-done { font-size: 19px; font-weight: 900; color: var(--primary); }
+.rp-home-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+.rp-home-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.rp-home-btns .btn { justify-content: center; padding: 12px; }
+.rp-home-btns.one { grid-template-columns: 1fr; }
+html[data-theme="block"] .rp-hero, html[data-theme="block"] .rp-reader { border: none; border-radius: 20px; }
+html[data-theme="block"] .rp-hero-btns button, html[data-theme="block"] .rp-done-btn { border-radius: 999px; }
+html[data-theme="block"] .rp-home { background: #DCE7E1; --bg: rgba(255,255,255,0.55); --border-light: rgba(0,0,0,0.08); --primary: #2F6F5E; --primary-light: rgba(255,255,255,0.6); --text: #1E3B33; }
 </style>
 </head>
 <body>
@@ -920,6 +976,7 @@ html[data-theme="block"] .ap-check button { border-radius: 999px; }
   <button class="drawer-item" data-nav="prayer"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8.5h10"/></svg></span> 하루 기도</button>
   <button class="drawer-item" data-nav="diary"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span> 하루 일기</button>
   <button class="drawer-item" data-nav="sermons"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg></span> 설교노트</button>
+  <button class="drawer-item" data-nav="readplan"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h11.5v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2z"/><path d="M4 18.5a2 2 0 0 1 2-2h11.5M9 8.5l2 2 4-4"/></svg></span> 성경 1년 읽기</button>
   <div class="drawer-section">성장</div>
   <button class="drawer-item" data-nav="plans"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg></span> 계획</button>
   <button class="drawer-item" data-nav="ideas"><span class="di-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span> 아이디어</button>
@@ -1770,6 +1827,7 @@ window.closeDrawer = function() {
 };
 
 window.navigateTo = function(page) {
+  if (page !== 'readplan' && typeof rpStopReader === 'function' && rpTimer) rpStopReader();
   if (typeof seFlush === 'function') seFlush(); // 설교노트 작성 중이면 먼저 저장
   if (typeof memoFlush === 'function') memoFlush(); // 메모 작성 중이면 먼저 저장
   currentPage = page;
@@ -1820,6 +1878,7 @@ async function renderPage() {
     stocks: renderStocks,
     fitness: renderFitness,
     wine: renderWine,
+    readplan: renderReadPlan,
     backup: renderBackup,
     bible: renderBibleImport,
   };
@@ -4528,6 +4587,280 @@ window.homeApplyOpen = async function(id) {
   await openSermonEditor(id);
 };
 
+// === 성경 1년 읽기 (하루 약 15분) ===
+// 책마다 장별 절 수 (66권 1,189장 31,102절). 이 표로 하루 분량을 나누므로 성경 본문을 가져오지 않아도 계획이 보인다.
+const RP_VC = [[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,38,18,34,24,20,67,34,35,46,22,35,43,55,32,20,31,29,43,36,30,23,23,57,38,34,34,28,34,31,22,33,26],[22,25,22,31,23,30,25,32,35,29,10,51,22,31,27,36,16,27,25,26,36,31,33,18,40,37,21,43,46,38,18,35,23,35,35,38,29,31,43,38],[17,16,17,35,19,30,38,36,24,20,47,8,59,57,33,34,16,30,37,27,24,33,44,23,55,46,34],[54,34,51,49,31,27,89,26,23,36,35,16,33,45,41,50,13,32,22,29,35,41,30,25,18,65,23,31,40,16,54,42,56,29,34,13],[46,37,29,49,33,25,26,20,29,22,32,32,18,29,23,22,20,22,21,20,23,30,25,22,19,19,26,68,29,20,30,52,29,12],[18,24,17,24,15,27,26,35,27,43,23,24,33,15,63,10,18,28,51,9,45,34,16,33],[36,23,31,24,31,40,25,35,57,18,40,15,25,20,20,31,13,31,30,48,25],[22,23,18,22],[28,36,21,22,12,21,17,22,27,27,15,25,23,52,35,23,58,30,24,42,15,23,29,22,44,25,12,25,11,31,13],[27,32,39,12,25,23,29,18,13,19,27,31,39,33,37,23,29,33,43,26,22,51,39,25],[53,46,28,34,18,38,51,66,28,29,43,33,34,31,34,34,24,46,21,43,29,53],[18,25,27,44,27,33,20,29,37,36,21,21,25,29,38,20,41,37,37,21,26,20,37,20,30],[54,55,24,43,26,81,40,40,44,14,47,40,14,17,29,43,27,17,19,8,30,19,32,31,31,32,34,21,30],[17,18,17,22,14,42,22,18,31,19,23,16,22,15,19,14,19,34,11,37,20,12,21,27,28,23,9,27,36,27,21,33,25,33,27,23],[11,70,13,24,17,22,28,36,15,44],[11,20,32,23,19,19,73,18,38,39,36,47,31],[22,23,15,17,14,14,10,17,32,3],[22,13,26,21,27,30,21,22,35,22,20,25,28,22,35,22,16,21,29,29,34,30,17,25,6,14,23,28,25,31,40,22,33,37,16,33,24,41,30,24,34,17],[6,12,8,8,12,10,17,9,20,18,7,8,6,7,5,11,15,50,14,9,13,31,6,10,22,12,14,9,11,12,24,11,22,22,28,12,40,22,13,17,13,11,5,26,17,11,9,14,20,23,19,9,6,7,23,13,11,11,17,12,8,12,11,10,13,20,7,35,36,5,24,20,28,23,10,12,20,72,13,19,16,8,18,12,13,17,7,18,52,17,16,15,5,23,11,13,12,9,9,5,8,28,22,35,45,48,43,13,31,7,10,10,9,8,18,19,2,29,176,7,8,9,4,8,5,6,5,6,8,8,3,18,3,3,21,26,9,8,24,13,10,7,12,15,21,10,20,14,9,6],[33,22,35,27,23,35,27,36,18,32,31,28,25,35,33,33,28,24,29,30,31,29,35,34,28,28,27,28,27,33,31],[18,26,22,16,20,12,29,17,18,20,10,14],[17,17,11,16,16,13,13,14],[31,22,26,6,30,13,25,22,21,34,16,6,22,32,9,14,14,7,25,6,17,25,18,23,12,21,13,29,24,33,9,20,24,17,10,22,38,22,8,31,29,25,28,28,25,13,15,22,26,11,23,15,12,17,13,12,21,14,21,22,11,12,19,12,25,24],[19,37,25,31,31,30,34,22,26,25,23,17,27,22,21,21,27,23,15,18,14,30,40,10,38,24,22,17,32,24,40,44,26,22,19,32,21,28,18,16,18,22,13,30,5,28,7,47,39,46,64,34],[22,22,66,22,22],[28,10,27,17,17,14,27,18,11,22,25,28,23,23,8,63,24,32,14,49,32,31,49,27,17,21,36,26,21,26,18,32,33,31,15,38,28,23,29,49,26,20,27,31,25,24,23,35],[21,49,30,37,31,28,28,27,27,21,45,13],[11,23,5,19,15,11,16,14,17,15,12,14,16,9],[20,32,21],[15,16,15,13,27,14,17,14,15],[21],[17,10,10,11],[16,13,12,13,15,16,20],[15,13,19],[17,20,19],[18,15,20],[15,23],[21,13,10,14,11,15,14,23,17,12,17,14,9,21],[14,17,18,6],[25,23,17,25,48,34,29,34,38,42,30,50,58,36,39,28,27,35,30,34,46,46,39,51,46,75,66,20],[45,28,35,41,43,56,37,38,50,52,33,44,37,72,47,20],[80,52,38,44,39,49,50,56,62,42,54,59,35,35,32,31,37,43,48,47,38,71,56,53],[51,25,36,54,47,71,53,59,41,42,57,50,38,31,27,33,26,40,42,31,25],[26,47,26,37,42,15,60,40,43,48,30,25,52,28,41,40,34,28,41,38,40,30,35,27,27,32,44,31],[32,29,31,25,21,23,25,39,33,21,36,21,14,23,33,27],[31,16,23,21,13,20,40,13,27,33,34,31,13,40,58,24],[24,17,18,18,21,18,16,24,15,18,33,21,14],[24,21,29,31,26,18],[23,22,21,32,33,24],[30,30,21,23],[29,23,25,18],[10,20,13,18,28],[12,17,18],[20,15,16,16,25,21],[18,26,17,22],[16,15,15],[25],[14,18,19,16,14,20,28,13,28,39,40,29,25],[27,26,18,17,20],[25,25,22,19,14],[21,22,18],[10,29,24,21,21],[13],[14],[25],[20,29,22,11,14,17,17,13,21,11,19,17,18,20,8,21,18,24,21,15,27,21]];
+const RP_DAYS = 365;
+const RP_MIN = 15; // 하루 목표 시간(분)
+const RP = (() => {
+  const flat = []; let acc = 0;
+  RP_VC.forEach((b, bi) => b.forEach((n, ci) => { flat.push({ bi, ch: ci + 1, n, s: acc }); acc += n; }));
+  const T = acc, ends = flat.map(c => c.s + c.n);
+  const days = []; let prev = 0;
+  for (let i = 0; i < RP_DAYS; i++) {
+    let e = i === RP_DAYS - 1 ? T : Math.round(T * (i + 1) / RP_DAYS);
+    // 25절 안쪽에 장이 끝나는 곳이 있으면 거기서 끊는다 (장 중간에서 끊기는 날을 줄인다)
+    let best = null;
+    for (const b of ends) { if (b > prev && Math.abs(b - e) <= 25 && (best === null || Math.abs(b - e) < Math.abs(best - e))) best = b; }
+    if (best !== null) e = best;
+    if (e <= prev) e = prev + 1;
+    days.push([prev, e]); prev = e;
+  }
+  return { flat, T, days };
+})();
+// 전체에서 p번째 절(0부터) → 책·장·절
+function rpPos(p) {
+  let lo = 0, hi = RP.flat.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (RP.flat[mid].s <= p) lo = mid; else hi = mid - 1; }
+  const c = RP.flat[lo];
+  return { bi: c.bi, ch: c.ch, v: p - c.s + 1, n: c.n, ci: lo };
+}
+const rpName = bi => BIBLE_BOOKS[bi][0];
+function rpLabel(d) {
+  const [a, b] = RP.days[d], s = rpPos(a), e = rpPos(b - 1);
+  if (s.v === 1 && e.v === e.n) {
+    if (s.bi === e.bi) return `${rpName(s.bi)} ${s.ch === e.ch ? s.ch : s.ch + '~' + e.ch}장`;
+    return `${rpName(s.bi)} ${s.ch}장 ~ ${rpName(e.bi)} ${e.ch}장`;
+  }
+  if (s.bi === e.bi) return s.ch === e.ch ? `${rpName(s.bi)} ${s.ch}:${s.v}~${e.v}` : `${rpName(s.bi)} ${s.ch}:${s.v} ~ ${e.ch}:${e.v}`;
+  return `${rpName(s.bi)} ${s.ch}:${s.v} ~ ${rpName(e.bi)} ${e.ch}:${e.v}`;
+}
+// d일째까지 읽었을 때 '어디까지'
+function rpUntil(d) {
+  const e = rpPos(RP.days[d][1] - 1);
+  return `${rpName(e.bi)} ${e.ch}장${e.v === e.n ? '' : ' ' + e.v + '절'}까지`;
+}
+// d일째 분량을 장 단위 조각으로: [{bi, ch, v1, v2, toEnd}]
+function rpSegs(d) {
+  const [a, b] = RP.days[d], out = [];
+  let p = a;
+  while (p < b) {
+    const s = rpPos(p), c = RP.flat[s.ci];
+    const last = Math.min(b, c.s + c.n);
+    out.push({ bi: s.bi, ch: s.ch, v1: s.v, v2: last - c.s, toEnd: last === c.s + c.n });
+    p = last;
+  }
+  return out;
+}
+function rpDate(start, d) { const [y, m, dd] = start.split('-').map(Number); return new Date(y, m - 1, dd + d); }
+function rpMD(dt) { return `${dt.getMonth() + 1}/${dt.getDate()}`; }
+
+let rpState = null;   // { cfg, done: {day: read_date}, recs: {day: rec} }
+let rpReading = null; // 본문을 펼친 날 (0부터)
+let rpTimer = null, rpT0 = 0;
+let rpOpenBlock = null;
+async function rpLoad() {
+  const all = await dbGetAll('memos');
+  const cfg = all.filter(m => m.kind === 'readplan').sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''))[0] || null;
+  const done = {}, recs = {};
+  all.filter(m => m.kind === 'readday').forEach(m => { recs[m.day] = m; if (m.done) done[m.day] = m.read_date || ''; });
+  rpState = { cfg, done, recs };
+  return rpState;
+}
+function rpInfo(st) {
+  const today = toLocalYMD(new Date());
+  const doneN = Object.keys(st.done).length;
+  let next = 0; while (next < RP_DAYS && st.done[next] !== undefined) next++;
+  let planDay = -1;
+  if (st.cfg && st.cfg.start) {
+    const t0 = rpDate(st.cfg.start, 0), now = new Date();
+    planDay = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - t0) / 864e5);
+  }
+  const upTo = Math.min(planDay, RP_DAYS); // 오늘 전날까지 (오늘 분량은 밀린 날로 세지 않는다)
+  let behind = 0; for (let i = 0; i < upTo; i++) if (st.done[i] === undefined) behind++;
+  let maxDone = -1; Object.keys(st.done).forEach(k => { if (+k > maxDone) maxDone = +k; });
+  return { today, doneN, next, planDay, behind, maxDone, pct: doneN && doneN < 37 ? Math.round(doneN / RP_DAYS * 1000) / 10 : Math.round(doneN / RP_DAYS * 100), readToday: Object.values(st.done).includes(today) };
+}
+function rpPaceText(inf) {
+  if (inf.next >= RP_DAYS) return '1년 성경 읽기를 다 마쳤어요! 축하합니다';
+  if (inf.planDay < 0) return '시작일 전이에요 · 미리 읽어도 괜찮아요';
+  if (inf.behind > 0) return `밀린 날 ${inf.behind}일 · 조금씩 따라잡아요`;
+  if (inf.next <= inf.planDay) return '오늘 분량을 읽을 차례예요';
+  if (inf.next === inf.planDay + 1) return '오늘 분량까지 다 읽었어요';
+  return `계획보다 ${inf.next - inf.planDay - 1}일 앞서 있어요`;
+}
+
+async function renderReadPlan() {
+  const st = await rpLoad();
+  if (currentPage !== 'readplan') return;
+  const head = `<div class="page-header"><h2>&#128214; 성경 1년 읽기</h2></div>`;
+  if (!st.cfg) {
+    const today = toLocalYMD(new Date());
+    $('#mainContent').innerHTML = head + `
+      <div class="rp-hero">
+        <div class="rp-hero-top">하루 약 ${RP_MIN}분 · 365일</div>
+        <div class="rp-hero-ref">창세기 1장 1절부터<br>요한계시록 22장까지</div>
+        <div class="rp-hero-sub">성경 전체 ${RP.T.toLocaleString()}절을 365일로 고르게 나눴어요. 하루 약 85절입니다.</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px">시작하는 날</div>
+        <input class="form-input" type="date" id="rp-start" value="${today}">
+        <div class="item-meta" style="margin:8px 0 14px">이 날을 1일째로 해서 날마다 읽을 곳을 보여 드려요. 나중에 바꿀 수 있어요.</div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px" onclick="rpStart()">시작하기</button>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:8px">처음 며칠은 이렇게 읽어요</div>
+        ${[0, 1, 2, 3, 4].map(d => `<div class="rp-row"><span class="rp-n">${d + 1}일</span><span class="rp-l">${rpLabel(d)}</span></div>`).join('')}
+      </div>`;
+    return;
+  }
+  const inf = rpInfo(st);
+  const cur = Math.min(inf.next, RP_DAYS - 1);
+  const allDone = inf.next >= RP_DAYS;
+  const blk = rpOpenBlock !== null ? rpOpenBlock : Math.floor(cur / 30);
+  const ot = RP.flat.findIndex(c => c.bi === 39); // 마태복음 시작
+  const otEnd = RP.flat[ot].s;
+  const readVerses = Object.keys(st.done).reduce((n, k) => n + (RP.days[k][1] - RP.days[k][0]), 0);
+  const blocks = [];
+  for (let b0 = 0; b0 < RP_DAYS; b0 += 30) {
+    const b1 = Math.min(RP_DAYS, b0 + 30), bi = b0 / 30;
+    let n = 0; for (let i = b0; i < b1; i++) if (st.done[i] !== undefined) n++;
+    const open = bi === blk;
+    blocks.push(`<button class="rp-blk ${open ? 'open' : ''}" onclick="rpBlock(${bi})"><span>${b0 + 1}~${b1}일</span><small>${rpMD(rpDate(st.cfg.start, b0))} ~ ${rpMD(rpDate(st.cfg.start, b1 - 1))}</small><b>${n}/${b1 - b0}</b><i>${open ? '▴' : '▾'}</i></button>`);
+    if (open) {
+      const rows = [];
+      for (let i = b0; i < b1; i++) {
+        const dt = rpDate(st.cfg.start, i), done = st.done[i] !== undefined;
+        rows.push(`<div class="rp-row ${done ? 'done' : ''} ${i === cur && !allDone ? 'cur' : ''} ${i === inf.planDay ? 'today' : ''}">
+          <button class="rp-ck" onclick="rpToggle(${i})" aria-label="${i + 1}일째 읽음 표시">${done ? '&#10003;' : ''}</button>
+          <span class="rp-n">${i + 1}일<small>${rpMD(dt)} ${'일월화수목금토'[dt.getDay()]}</small></span>
+          <span class="rp-l" onclick="rpRead(${i})">${rpLabel(i)}</span>
+        </div>`);
+      }
+      blocks.push(`<div class="rp-rows">${rows.join('')}</div>`);
+    }
+  }
+  $('#mainContent').innerHTML = head + `
+    <div class="rp-hero">
+      <div class="rp-hero-top">${allDone ? '다 읽었어요' : `${cur + 1}일째 · 약 ${RP_MIN}분`}</div>
+      <div class="rp-hero-ref">${allDone ? '창세기부터 요한계시록까지 &#127881;' : rpLabel(cur)}</div>
+      <div class="rp-hero-sub">${rpPaceText(inf)}${inf.planDay >= 0 && inf.planDay < RP_DAYS ? ` · 오늘은 ${inf.planDay + 1}일째 날` : ''}</div>
+      ${allDone ? '' : `<div class="rp-hero-btns">
+        <button class="rp-b1" onclick="rpRead(${cur})">${rpReading === cur ? '본문 접기' : '본문 읽기'}</button>
+        <button class="rp-b2" onclick="rpCheck(${cur})">읽었어요 &#10003;</button>
+      </div>`}
+    </div>
+    <div id="rp-reader"></div>
+    <div class="card rp-prog">
+      <div class="rp-prog-top"><b>${inf.pct}<small>%</small></b><span>${inf.doneN} / ${RP_DAYS}일 읽음</span></div>
+      <div class="rp-bar"><i style="width:${inf.pct}%"></i></div>
+      <div class="rp-prog-sub">${inf.maxDone >= 0 ? `여기까지 읽었어요 · <b>${rpUntil(inf.maxDone)}</b>` : '아직 읽은 날이 없어요 · 창세기 1장 1절부터 시작해요'}</div>
+      <div class="rp-prog-sub">구약 ${Math.round(Math.min(readVerses, otEnd) / otEnd * 100)}% · 신약 ${Math.round(Math.max(0, readVerses - otEnd) / (RP.T - otEnd) * 100)}% <span style="opacity:.7">(읽은 절 수 기준)</span></div>
+    </div>
+    <div class="card rp-table">
+      <div class="card-title" style="margin-bottom:6px">전체 읽기표</div>
+      <div class="item-meta" style="margin-bottom:10px">동그라미를 누르면 읽음 표시 · 성경 구절을 누르면 본문이 열려요</div>
+      ${blocks.join('')}
+    </div>
+    <div class="rp-set">시작한 날 <b>${st.cfg.start.replace(/-/g, '.')}</b> <button class="btn btn-secondary btn-sm" onclick="rpChangeStart()">바꾸기</button></div>`;
+  if (rpReading !== null) await rpDrawReader(rpReading);
+}
+window.rpBlock = function(b) { rpOpenBlock = rpOpenBlock === b ? -1 : b; renderReadPlan(); };
+window.rpStart = async function() {
+  const v = ($('#rp-start') || {}).value || toLocalYMD(new Date());
+  await dbAdd('memos', { kind: 'readplan', uuid: 'readplan-cfg', title: '성경 1년 읽기', content: '', start: v });
+  toast('성경 1년 읽기를 시작했어요');
+  renderReadPlan();
+};
+window.rpChangeStart = async function() {
+  const st = rpState || await rpLoad(); if (!st.cfg) return;
+  showModal(`<div class="modal-header"><span class="modal-title">시작한 날 바꾸기</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <input class="form-input" type="date" id="rp-start2" value="${st.cfg.start}">
+    <div class="item-meta" style="margin-top:8px">읽음 표시는 그대로 두고, 날짜만 다시 맞춰요.</div>
+    <div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="rpSaveStart()">저장</button></div>`);
+};
+window.rpSaveStart = async function() {
+  const v = ($('#rp-start2') || {}).value; if (!v) return;
+  const st = rpState || await rpLoad();
+  await dbPut('memos', Object.assign({}, st.cfg, { start: v }));
+  closeModal(); rpOpenBlock = null; renderReadPlan();
+};
+async function rpSet(d, on) {
+  const st = await rpLoad();
+  const rec = st.recs[d], today = toLocalYMD(new Date());
+  if (rec) await dbPut('memos', Object.assign({}, rec, { done: on ? 1 : 0, read_date: on ? (rec.read_date && rec.done ? rec.read_date : today) : '' }));
+  else if (on) await dbAdd('memos', { kind: 'readday', uuid: 'readday-' + d, title: '성경 읽기', content: '', day: d, done: 1, read_date: today });
+}
+window.rpToggle = async function(d) {
+  const st = rpState || await rpLoad();
+  await rpSet(d, st.done[d] === undefined);
+  renderReadPlan();
+};
+window.rpCheck = async function(d) {
+  await rpSet(d, true);
+  if (rpReading === d) rpStopReader();
+  const st = await rpLoad(), inf = rpInfo(st);
+  toast(inf.next >= RP_DAYS ? '1년 성경 읽기를 다 마쳤어요! 정말 수고 많으셨습니다' : `${d + 1}일째 읽기 완료! 진도 ${inf.pct}%`);
+  if (currentPage === 'readplan') { renderReadPlan(); window.scrollTo(0, 0); }
+  else homeReadFill();
+};
+function rpStopReader() { rpReading = null; clearInterval(rpTimer); rpTimer = null; }
+window.rpRead = async function(d) {
+  if (rpReading === d) { rpStopReader(); renderReadPlan(); return; }
+  rpStopReader();
+  rpReading = d; rpT0 = Date.now();
+  if (currentPage !== 'readplan') { navigateTo('readplan'); return; } // 화면을 그린 뒤 본문이 열린다
+  await renderReadPlan();
+  window.scrollTo(0, 0); // 본문은 맨 위 카드 바로 아래에 열린다
+};
+async function rpDrawReader(d) {
+  const box = document.getElementById('rp-reader'); if (!box) return;
+  if (!BIBLE_TEXT) { try { const rec = await bibleLoad(); if (rec && rec.verses) BIBLE_TEXT = rec.verses; } catch (e) {} }
+  const segs = rpSegs(d);
+  let body;
+  if (!BIBLE_TEXT) {
+    body = `<div class="rp-nobible">이 기기에는 성경 본문이 아직 없어요.<br>메뉴 &rsaquo; <b>성경 가져오기</b>에서 넣으면 여기서 바로 읽을 수 있어요.<br>
+      지금은 가지고 계신 성경책이나 앱에서 <b>${rpLabel(d)}</b> 말씀을 읽고 아래 버튼을 눌러 주세요.
+      <button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="navigateTo('bible')">성경 가져오기</button></div>`;
+  } else {
+    body = segs.map(sg => {
+      const vs = [];
+      // 장 끝까지 읽는 조각은 표에 적힌 절 수보다 한두 절 더 있는 번역(예: 요한삼서 1:15)도 끝까지 보여 준다
+      const last = sg.toEnd ? sg.v2 + 3 : sg.v2;
+      for (let v = sg.v1; v <= last; v++) {
+        const t = BIBLE_TEXT[sg.bi + ':' + sg.ch + ':' + v];
+        if (t) vs.push(`<p><b>${v}</b> ${esc(t)}</p>`);
+      }
+      return `<h3>${rpName(sg.bi)} ${sg.ch}장${sg.v1 > 1 || !sg.toEnd ? ` <small>${sg.v1}~${sg.v2}절</small>` : ''}</h3>${vs.join('') || '<p class="item-meta">이 장의 본문을 찾지 못했어요.</p>'}`;
+    }).join('');
+  }
+  box.innerHTML = `<div class="rp-reader">
+    <div class="rp-rd-top"><span>${d + 1}일째 · ${rpLabel(d)}</span><span class="rp-clock" id="rp-clock">0:00</span></div>
+    <div class="rp-text">${body}</div>
+    <button class="rp-done-btn" onclick="rpCheck(${d})">다 읽었어요 &#10003; <small>${d + 1}일째</small></button>
+  </div>`;
+  clearInterval(rpTimer);
+  const tick = () => {
+    const el = document.getElementById('rp-clock'); if (!el) { clearInterval(rpTimer); rpTimer = null; return; }
+    const s = Math.floor((Date.now() - rpT0) / 1000);
+    el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    el.classList.toggle('over', s >= RP_MIN * 60);
+  };
+  tick(); rpTimer = setInterval(tick, 1000);
+}
+// 홈 카드
+async function homeReadFill() {
+  const box = document.getElementById('hm-read'); if (!box) return;
+  const st = await rpLoad();
+  if (currentPage !== 'dashboard') return;
+  if (!st.cfg) {
+    box.innerHTML = `<div class="hm-card hm-link" onclick="navigateTo('readplan')"><div style="flex:1;min-width:0"><b>&#128214; 성경 1년 읽기를 시작해 보세요</b><span class="hm-sub">하루 15분, 창세기 1장 1절부터 날마다 읽을 곳을 알려 드려요</span></div><span class="hm-arrow">&rsaquo;</span></div>`;
+    return;
+  }
+  const inf = rpInfo(st), cur = Math.min(inf.next, RP_DAYS - 1);
+  if (inf.next >= RP_DAYS) { box.innerHTML = `<div class="hm-card rp-home"><div class="hm-top"><span class="hm-label">&#128214; 성경 1년 읽기</span></div><div class="rp-home-ref">다 읽었어요 &#127881;</div></div>`; return; }
+  const caughtUp = inf.planDay >= 0 && inf.next > inf.planDay; // 오늘 분량까지 읽음
+  box.innerHTML = `<div class="hm-card rp-home">
+    <div class="hm-top"><span class="hm-label">&#128214; 성경 1년 읽기 · ${inf.pct}%</span><button class="hm-more" onclick="navigateTo('readplan')">읽기표 &rsaquo;</button></div>
+    ${caughtUp ? `<div class="rp-home-done">&#10003; 오늘 분량을 읽었어요</div><div class="rp-home-sub">다음 · ${cur + 1}일째 ${rpLabel(cur)}</div>`
+      : `<div class="rp-home-ref">${rpLabel(cur)}</div><div class="rp-home-sub">${cur + 1}일째 · 약 ${RP_MIN}분 · ${rpPaceText(inf)}</div>`}
+    ${caughtUp ? `<div class="rp-home-btns one"><button class="btn btn-secondary" onclick="rpRead(${cur})">다음 분량 미리 읽기 &rsaquo;</button></div>` : `<div class="rp-home-btns">
+      <button class="btn btn-secondary" onclick="rpRead(${cur})">본문 읽기</button>
+      <button class="btn btn-primary" onclick="rpCheck(${cur})">읽었어요 &#10003;</button>
+    </div>`}
+  </div>`;
+}
+
 // === DASHBOARD (홈: 단색 · 단순) ===
 window.homeSchedToggle = async function(id) {
   await schedToggle(id, toLocalYMD(new Date()));
@@ -4545,7 +4878,8 @@ async function renderDashboard() {
   ]);
   if (currentPage !== 'dashboard') return; // 그 사이 다른 화면으로 이동함
   gcalMaybeRefresh();
-  setTimeout(homeApplyFill, 0); // '이번 주 적용 한 가지' 카드 (아래 화면을 그린 뒤 채운다)
+  setTimeout(homeApplyFill, 0);
+  setTimeout(homeReadFill, 0); // '성경 1년 읽기' 카드 // '이번 주 적용 한 가지' 카드 (아래 화면을 그린 뒤 채운다)
   const schedules = allSchedules.concat(gcalEvents()).filter(s => coversDay(s, today)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   const plans = allPlans.filter(p => p.status === 'active');
   const scripture = scriptures[0];
@@ -4592,6 +4926,7 @@ async function renderDashboard() {
       <span class="hm-arrow">&rsaquo;</span>
     </div>` : ''}
     <div id="hm-apply"></div>
+    <div id="hm-read"></div>
     <div class="hm-word" id="hm-word">${dailyWordHTML()}</div>
     <div id="hm-brief">${briefCardHTML()}</div>
     <div id="hm-stocks">${stockHomeHTML()}</div>
@@ -6883,7 +7218,7 @@ window.deleteItem = async function(store, id) {
 window.exportBackup = exportBackup;
 window.importBackup = importBackup;
 
-const APP_PAGES = ['dashboard', 'schedule', 'routine', 'scripture', 'prayer', 'diary', 'plans', 'ideas', 'sermons', 'memos', 'space', 'stocks', 'fitness', 'wine', 'backup', 'bible'];
+const APP_PAGES = ['dashboard', 'schedule', 'routine', 'scripture', 'prayer', 'diary', 'plans', 'ideas', 'sermons', 'memos', 'space', 'stocks', 'fitness', 'wine', 'readplan', 'backup', 'bible'];
 learnLoadExtra(); // 매주 더해지는 '오늘의 배움' 내용
 briefLoad();      // 매일 아침 올라오는 '아침 시황'
 stockLoad();      // 하루 몇 번 갱신되는 증권 시세
