@@ -29,6 +29,8 @@
 ".IXIC|20261214|macd|sell",
 ".IXIC|20261217|macd|buy",
 ".IXIC|20261217|move",
+".IXIC|20261221|brk|buy",
+".IXIC|20261221|ma|buy",
 "000270|20261124|macd|buy",
 "000270|20261124|move",
 "000270|20261130|ma|buy",
@@ -233,6 +235,7 @@
 "TSLA.O|20261207|move",
 "TSLA.O|20261208|macd|sell",
 "TSLA.O|20261209|brk|sell",
-"TSLA.O|20261209|ma|sell"
+"TSLA.O|20261209|ma|sell",
+"TSLA.O|20261221|macd|buy"
 ]
 }
